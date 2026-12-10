@@ -2,12 +2,12 @@
 
 Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et nos modules :
 
-| Module | Origine | Rôle |
-| --- | --- | --- |
-| `modules/MMM-GoogleTasksTiny` | fork de da4throux/MMM-Buller | Tâches Google |
-| `modules/MMM-NextcloudPhotos2` | fork de bohemtucsok/MMM-NextcloudPhotos | Photos en fond d'écran |
+| Module                                | Origine                                          | Rôle                          |
+| ------------------------------------- | ------------------------------------------------ | ----------------------------- |
+| `modules/MMM-GoogleTasksTiny`         | fork de da4throux/MMM-Buller                     | Tâches Google                 |
+| `modules/MMM-NextcloudPhotos2`        | fork de bohemtucsok/MMM-NextcloudPhotos          | Photos en fond d'écran        |
 | `modules/MMM-GoogleBirthdaysProvider` | fork de PalatinCoder/MMM-GoogleBirthdaysProvider | Anniversaires Google Contacts |
-| `modules/MMM-Worldclock` | fork de ulrichwisser/MMM-Worldclock | Horloges mondiales |
+| `modules/MMM-Worldclock`              | fork de ulrichwisser/MMM-Worldclock              | Horloges mondiales            |
 
 Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
@@ -57,8 +57,18 @@ git remote add upstream https://github.com/MagicMirrorOrg/MagicMirror.git   # un
 git fetch upstream --tags
 git checkout -b maj-mm
 git merge v2.37.0          # la version voulue
-# résoudre les conflits éventuels, tester, puis fusionner via une PR
+# résoudre les conflits éventuels
+./mm-check.sh              # lint, tests unitaires, chargement des 4 modules
+# puis fusionner via une PR
 ```
+
+## Vérifications (remplacent GitHub Actions)
+
+Les workflows GitHub Actions hérités de MagicMirror ont été retirés : ils testaient le cœur
+officiel, pas nos modules. À la place, lance `./mm-check.sh` sur un PC avant de fusionner une
+mise à jour (`./mm-check.sh --rapide` pour ne vérifier que les modules). Il installe au besoin
+les dépendances de développement (sans télécharger Electron), vérifie que chaque module se
+charge, puis lance eslint et les tests unitaires de MagicMirror.
 
 Les modules étant des dossiers ignorés par le `.gitignore` officiel (sauf exceptions ajoutées
 ici), ces fusions ne touchent pas à `modules/MMM-*`.

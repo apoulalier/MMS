@@ -75,10 +75,10 @@
 		"*.css": "stylelint --fix"
 	},
 	"dependencies": {
-		"@google-cloud/local-auth": "^3.0.1",
 		"@fontsource/roboto": "^5.2.9",
 		"@fontsource/roboto-condensed": "^5.2.8",
 		"@fortawesome/fontawesome-free": "^7.1.0",
+		"@google-cloud/local-auth": "^3.0.1",
 		"ajv": "^8.17.1",
 		"animate.css": "^4.1.1",
 		"console-stamp": "^3.1.2",
