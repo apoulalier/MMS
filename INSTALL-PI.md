@@ -50,6 +50,28 @@ cd /home/mm/MagicMirror
 pm2 restart MagicMirror
 ```
 
+## Services systemd : serveur et affichage séparés
+
+Pour que le miroir affiche « Mise à jour de la configuration… » au lieu de repasser par le bureau
+quand `getconfigmm.sh` applique une nouvelle configuration, le serveur et la fenêtre tournent dans
+deux services (fichiers dans `systemd/`) :
+
+- `magicmirror-server.service` : le serveur seul. `getconfigmm.sh` redémarre uniquement celui-ci.
+- `magicmirror-display.service` : la fenêtre Electron, qui reste ouverte. Le module
+  `MMM-ConfigSplash` affiche l'écran de mise à jour puis recharge la page quand le serveur revient.
+
+Migration (une seule fois par Pi) :
+
+```bash
+sudo systemctl disable --now magicmirror.service
+sudo cp /home/mm/MagicMirror/systemd/magicmirror-*.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now magicmirror-server.service magicmirror-display.service
+```
+
+Si l'utilisateur qui lance `getconfigmm.sh` a une règle sudoers limitée à
+`systemctl restart magicmirror.service`, ajoute la même règle pour `magicmirror-server.service`.
+
 ## Mettre à jour MagicMirror depuis la version officielle (sur un PC, pas sur le Pi)
 
 ```bash

@@ -1,0 +1,25 @@
+# MMM-ConfigSplash
+
+Écran propre pendant le chargement du miroir et pendant un redémarrage du serveur
+(par exemple quand `getconfigmm.sh` applique une nouvelle configuration).
+
+- **Au démarrage** : « Chargement… » sur fond noir (défini dans `index.html`), qui s'efface en fondu quand tous les modules sont prêts.
+- **Quand le serveur redémarre** : « Mise à jour de la configuration… », puis la page se recharge toute seule quand le serveur revient.
+
+Pour que la fenêtre reste ouverte pendant le redémarrage, le serveur et l'affichage doivent tourner
+dans deux services séparés (voir `INSTALL-PI.md`, partie « Services systemd »).
+
+## Configuration
+
+```js
+const entry = {
+  module: "MMM-ConfigSplash", // pas de position
+  config: {
+    loadingText: "Chargement…",
+    updatingText: "Mise à jour de la configuration…",
+    subText: "Le miroir revient dans un instant",
+    reloadDelay: 3000, // ms entre le retour du serveur et le rechargement
+    fadeDuration: 1500 // ms
+  }
+};
+```
