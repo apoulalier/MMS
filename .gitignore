@@ -57,6 +57,15 @@ Temporary Items
 # Ignore all modules except the default modules.
 /modules/*
 !/modules/default
+# Our own modules live in this repository.
+!/modules/MMM-GoogleTasksTiny
+!/modules/MMM-NextcloudPhotos2
+!/modules/MMM-GoogleBirthdaysProvider
+!/modules/MMM-Worldclock
+# Runtime files written by the modules (tokens, photo cache).
+/modules/*/cache/
+/modules/*/tokens.json
+/modules/*/google-api-credentials/*.json
 
 # Ignore changes to the custom css files but keep the sample and main.
 /css/*
