@@ -22,7 +22,7 @@ Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 cd /home/mm
 pm2 stop MagicMirror                       # ou la façon dont tu l'arrêtes
 mv MagicMirror MagicMirror.bak             # on garde l'ancien dossier le temps de vérifier
-git clone git@github.com:apoulalier/MagicMirror-Home.git MagicMirror
+git clone git@github.com:apoulalier/MMS.git MagicMirror
 cd MagicMirror
 
 # Récupérer la configuration et les secrets de l'ancienne installation
