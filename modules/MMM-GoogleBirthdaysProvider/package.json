@@ -1,0 +1,35 @@
+{
+  "name": "mmm-googlebirthdaysprovider",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MagicMirror² Module to include your Google Contacts' birthdays into the default calendar",
+  "main": "MMM-GoogleBirthdaysProvider.js",
+  "scripts": {
+    "test": "mocha",
+    "release": "release-it",
+    "token:generate": "node ./google-api-credentials/generate-auth-token.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider.git"
+  },
+  "author": "Jan Syring-Lingenfelder",
+  "license": "BSD-3-Clause",
+  "bugs": {
+    "url": "https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider/issues"
+  },
+  "homepage": "https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider#readme",
+  "devDependencies": {
+    "chai": "^4.2.0",
+    "chai-http": "^4.2.1",
+    "express": "^4.16.4",
+    "ical": "^0.5.0",
+    "mocha": "^5.2.0",
+    "mock-require": "^3.0.2"
+  },
+  "dependencies": {
+    "googleapis": "^36.0.0",
+    "ical-generator": "^1.4.3",
+    "moment": "^2.23.0"
+  }
+}
