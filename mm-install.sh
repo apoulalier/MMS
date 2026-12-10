@@ -14,7 +14,7 @@ NPM_FLAGS=(--no-audit --no-fund --no-update-notifier --omit=dev)
 install_deps() {
   local dir="$1"
   # Rien à installer si le package.json n'a aucune dépendance.
-  if ! node -e 'const p=require(process.argv[1]);process.exit(Object.keys(p.dependencies||{}).length?0:1)' "$dir/package.json"; then
+  if ! node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(Object.keys(p.dependencies||{}).length?0:1)' "$dir/package.json"; then
     echo "== $dir : aucune dépendance"
     return
   fi
