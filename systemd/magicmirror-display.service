@@ -1,0 +1,22 @@
+# Fenêtre plein écran (Electron) qui affiche le serveur local.
+# Elle n'est pas redémarrée lors d'un changement de configuration.
+# À adapter si l'affichage est sous Wayland : remplacer DISPLAY par WAYLAND_DISPLAY=wayland-1
+# (ou wayland-0 selon le Pi).
+[Unit]
+Description=MagicMirror (affichage)
+After=magicmirror-server.service graphical.target
+Wants=magicmirror-server.service
+
+[Service]
+User=mm
+WorkingDirectory=/home/mm/MagicMirror
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/mm/.Xauthority
+# Attend que le serveur réponde avant d'ouvrir la fenêtre.
+ExecStartPre=/bin/sh -c 'until curl -sf http://localhost:8080/version > /dev/null; do sleep 1; done'
+ExecStart=/usr/bin/node clientonly --address localhost --port 8080
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target

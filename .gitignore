@@ -62,6 +62,7 @@ Temporary Items
 !/modules/MMM-NextcloudPhotos2
 !/modules/MMM-GoogleBirthdaysProvider
 !/modules/MMM-Worldclock
+!/modules/MMM-ConfigSplash
 # Runtime files written by the modules (tokens, photo cache).
 /modules/*/cache/
 /modules/*/tokens.json
