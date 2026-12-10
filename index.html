@@ -41,6 +41,22 @@
       <div class="region bottom right"><div class="container"></div></div>
     </div>
     <div class="region fullscreen above"><div class="container"></div></div>
+    <!-- Écran de chargement, effacé par le module MMM-ConfigSplash quand le miroir est prêt. -->
+    <div
+      id="mm-splash"
+      style="position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; background: #000; color: #fff; font-family: Roboto, sans-serif; transition: opacity 1.5s ease"
+    >
+      <div class="mm-splash-dots"><span></span><span></span><span></span></div>
+      <div class="mm-splash-title" style="font-size: 2.6rem; font-weight: 300">Chargement…</div>
+      <div class="mm-splash-sub" style="font-size: 1.3rem; font-weight: 300; color: #999"></div>
+    </div>
+    <script type="text/javascript">
+      // Filet de sécurité : sans le module MMM-ConfigSplash, l'écran s'efface au bout d'une minute.
+      setTimeout(function () {
+        var el = document.getElementById("mm-splash");
+        if (el && !el.classList.contains("mm-splash-hidden") && !window.mmSplashManaged) el.style.display = "none";
+      }, 60000);
+    </script>
     <script type="text/javascript" src="socket.io/socket.io.js"></script>
     <script type="text/javascript" src="node_modules/nunjucks/browser/nunjucks.min.js"></script>
     <script type="text/javascript" src="js/defaults.js"></script>

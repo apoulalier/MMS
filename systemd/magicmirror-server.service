@@ -1,0 +1,18 @@
+# Serveur MagicMirror seul (modules côté serveur + page web), sans fenêtre.
+# C'est lui que getconfigmm.sh redémarre quand la configuration change :
+# la fenêtre (magicmirror-display.service) reste ouverte et affiche
+# « Mise à jour de la configuration… » pendant ce temps.
+[Unit]
+Description=MagicMirror (serveur)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mm
+WorkingDirectory=/home/mm/MagicMirror
+ExecStart=/usr/bin/node serveronly
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
