@@ -183,7 +183,7 @@ if [ ! -f "$CONFIG_FILE" ]; then
         echo -e "${GREEN}  Token setup complete!${NC}"
         echo -e "${GREEN}  You need to configure config.js manually.${NC}"
         echo -e "${GREEN}  See: README.md (4. Configuration)${NC}"
-        echo -e "${GREEN}  Then: pm2 restart magicmirror${NC}"
+        echo -e "${GREEN}  Then: sudo systemctl restart magicmirror-server.service${NC}"
         echo -e "${GREEN}════════════════════════════════════════════════════${NC}"
         exit 0
     fi
@@ -197,7 +197,7 @@ if grep -q "MMM-NextcloudPhotos" "$CONFIG_FILE" 2>/dev/null; then
     echo ""
     echo -e "${GREEN}════════════════════════════════════════════════════${NC}"
     echo -e "${GREEN}  Setup complete! Restart MagicMirror:${NC}"
-    echo -e "${GREEN}    pm2 restart magicmirror${NC}"
+    echo -e "${GREEN}    sudo systemctl restart magicmirror-server.service${NC}"
     echo -e "${GREEN}════════════════════════════════════════════════════${NC}"
     exit 0
 fi
@@ -209,7 +209,7 @@ if [[ ! "$ADD_CONFIG" =~ ^[yY]$ ]]; then
     echo -e "${GREEN}  Token setup complete!${NC}"
     echo -e "${GREEN}  You need to configure config.js manually.${NC}"
     echo -e "${GREEN}  See: README.md (4. Configuration)${NC}"
-    echo -e "${GREEN}  Then: pm2 restart magicmirror${NC}"
+    echo -e "${GREEN}  Then: sudo systemctl restart magicmirror-server.service${NC}"
     echo -e "${GREEN}════════════════════════════════════════════════════${NC}"
     exit 0
 fi
@@ -299,7 +299,7 @@ if [ $CONFIG_RESULT -eq 0 ]; then
     echo -e "${GREEN}  Upload photos to this folder in Nextcloud!${NC}"
     echo -e "${GREEN}${NC}"
     echo -e "${GREEN}  Now restart MagicMirror:${NC}"
-    echo -e "${GREEN}    pm2 restart magicmirror${NC}"
+    echo -e "${GREEN}    sudo systemctl restart magicmirror-server.service${NC}"
     echo -e "${GREEN}════════════════════════════════════════════════════${NC}"
 else
     echo -e "${RED}════════════════════════════════════════════════════${NC}"

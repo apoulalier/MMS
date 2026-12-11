@@ -20,7 +20,7 @@ Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
 ```bash
 cd /home/mm
-pm2 stop MagicMirror                       # ou la façon dont tu l'arrêtes
+sudo systemctl stop magicmirror.service    # ancien service unique
 mv MagicMirror MagicMirror.bak             # on garde l'ancien dossier le temps de vérifier
 git clone git@github.com:apoulalier/MMS.git MagicMirror
 cd MagicMirror
@@ -33,8 +33,9 @@ cp ../MagicMirror.bak/modules/MMM-NextcloudPhotos2/tokens.json modules/MMM-Nextc
 cp -r ../MagicMirror.bak/css/custom.css css/ 2>/dev/null || true
 
 ./mm-install.sh
-pm2 start MagicMirror
 ```
+
+Puis installe les deux services (partie « Services systemd » ci-dessous).
 
 Le dépôt étant privé, le Pi doit pouvoir s'authentifier : une clé SSH du Pi ajoutée en
 « Deploy key » (lecture seule) du dépôt suffit (`ssh-keygen -t ed25519`, puis
@@ -47,7 +48,7 @@ Quand tout fonctionne, supprime `/home/mm/MagicMirror.bak`.
 ```bash
 cd /home/mm/MagicMirror
 ./mm-install.sh --pull
-pm2 restart MagicMirror
+sudo systemctl restart magicmirror-server.service magicmirror-display.service
 ```
 
 ## Services systemd : serveur et affichage séparés
