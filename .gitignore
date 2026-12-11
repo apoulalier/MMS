@@ -59,7 +59,7 @@ Temporary Items
 !/modules/default
 # Our own modules live in this repository.
 !/modules/MMM-GoogleTasksTiny
-!/modules/MMM-NextcloudPhotos2
+!/modules/MMM-Photos
 !/modules/MMM-GoogleBirthdaysProvider
 !/modules/MMM-Worldclock
 !/modules/MMM-ConfigSplash
