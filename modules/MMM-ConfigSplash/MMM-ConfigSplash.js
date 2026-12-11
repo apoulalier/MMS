@@ -154,8 +154,7 @@ Module.register("MMM-ConfigSplash", {
 				if (etat.echec) alerte = `La connexion à «\u00a0${etat.echec}\u00a0» a échoué : vérifiez le mot de passe et réessayez.`;
 				break;
 			case "connexion":
-				titre = `Connexion à «\u00a0${etat.ssid || "votre Wi-Fi"}\u00a0»…`;
-				sous = `Le Wi-Fi «\u00a0${ssidAp}\u00a0» disparaît pendant ce temps`;
+				titre = `Connexion à «\u00a0${etat.ssid || "votre Wi-Fi"}\u00a0» en cours…`;
 				break;
 			case "demarrage":
 				titre = etat.ssid ? `Connecté à «\u00a0${etat.ssid}\u00a0»` : "Connecté au réseau";
