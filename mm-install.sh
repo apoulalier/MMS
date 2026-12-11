@@ -9,6 +9,29 @@ if [ "${1:-}" = "--pull" ]; then
   git pull --ff-only
 fi
 
+# Migration : MMM-NextcloudPhotos2 a été renommé MMM-Photos. Après le git pull, l'ancien dossier
+# ne contient plus que des fichiers locaux (tokens.json, cache/, node_modules/) : on garde les deux
+# premiers dans le nouveau dossier pour éviter de refaire l'authentification Nextcloud.
+migrate_module() {
+  local old="modules/$1" new="modules/$2"
+  [ -d "$old" ] || return 0
+  if [ -n "$(git ls-files "$old")" ]; then
+    echo "== $old est encore suivi par Git : migration vers $new ignorée"
+    return 0
+  fi
+  mkdir -p "$new"
+  local item
+  for item in tokens.json cache; do
+    if [ -e "$old/$item" ] && [ ! -e "$new/$item" ]; then
+      mv "$old/$item" "$new/$item"
+      echo "== $item déplacé de $old vers $new"
+    fi
+  done
+  rm -rf "$old"
+  echo "== ancien dossier $old supprimé"
+}
+migrate_module MMM-NextcloudPhotos2 MMM-Photos
+
 NPM_FLAGS=(--no-audit --no-fund --no-update-notifier --omit=dev)
 
 install_deps() {

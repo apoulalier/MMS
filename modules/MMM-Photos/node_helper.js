@@ -14,7 +14,7 @@ try {
   // Limit sharp cache to reduce memory footprint
   sharp.cache({ memory: 50, files: 5, items: 20 });
 } catch (err) {
-  console.warn("[MMM-NextcloudPhotos2] sharp n'est pas disponible, les images seront sauvegardées sans redimensionnement.");
+  console.warn("[MMM-Photos] sharp n'est pas disponible, les images seront sauvegardées sans redimensionnement.");
   sharp = null;
 }
 
@@ -30,7 +30,7 @@ module.exports = NodeHelper.create({
   retryCount: 0,
 
   start: function () {
-    console.log("[MMM-NextcloudPhotos2] Node helper started.");
+    console.log("[MMM-Photos] Node helper started.");
   },
 
   socketNotificationReceived: function (notification, payload) {
@@ -60,10 +60,10 @@ module.exports = NodeHelper.create({
     try {
       const data = fs.readFileSync(this.tokenFile, "utf8");
       this.tokens = JSON.parse(data);
-      console.log("[MMM-NextcloudPhotos2] Token load.");
+      console.log("[MMM-Photos] Token load.");
     } catch (err) {
-      console.error("[MMM-NextcloudPhotos2] Impossible de charger les tokens :", err.message);
-      console.error("[MMM-NextcloudPhotos2] Exécute le script setup_oauth.js !");
+      console.error("[MMM-Photos] Impossible de charger les tokens :", err.message);
+      console.error("[MMM-Photos] Exécute le script setup_oauth.js !");
       this.sendSocketNotification("AUTH_ERROR", "Tokens introuvables. Exécute : node setup_oauth.js");
     }
   },
@@ -72,7 +72,7 @@ module.exports = NodeHelper.create({
     try {
       fs.writeFileSync(this.tokenFile, JSON.stringify(this.tokens, null, 2), "utf8");
     } catch (err) {
-      console.error("[MMM-NextcloudPhotos2] Erreur lors de la sauvegarde du token :", err.message);
+      console.error("[MMM-Photos] Erreur lors de la sauvegarde du token :", err.message);
     }
   },
 
@@ -105,7 +105,7 @@ module.exports = NodeHelper.create({
     this.tokens.expires_at = Date.now() + (response.data.expires_in || 3600) * 1000;
 
     this.saveTokens();
-    console.log("[MMM-NextcloudPhotos2] Access token refresh OK.");
+    console.log("[MMM-Photos] Access token refresh OK.");
   },
 
   getValidToken: async function () {
@@ -201,7 +201,7 @@ module.exports = NodeHelper.create({
       }
     }
 
-    if (!isSubfolder) console.info(`[MMM-NextcloudPhotos2] ${photos.length} photos trouvées dans /${baseFolderPath}/.`);
+    if (!isSubfolder) console.info(`[MMM-Photos] ${photos.length} photos trouvées dans /${baseFolderPath}/.`);
     return photos;
   },
 
@@ -228,7 +228,7 @@ module.exports = NodeHelper.create({
       const country = address.country;
       return city + " | " + country;
     } catch (e) {
-      console.warn(`[MMM-NextcloudPhotos2] Impossible de géocoder les coordonnées (${latitude}, ${longitude}): ${e.message}`);
+      console.warn(`[MMM-Photos] Impossible de géocoder les coordonnées (${latitude}, ${longitude}): ${e.message}`);
       return null;
     }
   },
@@ -498,7 +498,7 @@ _fromExifDate: function(exifStr) {
       if (exp) expiresAt = exp * 1000;
     } catch (e) { /* durée par défaut */ }
     this.dbToken = { jwt, expiresAt };
-    console.log("[MMM-NextcloudPhotos2] Connecté au serveur.");
+    console.log("[MMM-Photos] Connecté au serveur.");
   },
 
   getDatabaseToken: async function (force) {
@@ -558,7 +558,7 @@ _fromExifDate: function(exifStr) {
     return {
       name: localName,
       path: localPath,
-      url: `/modules/MMM-NextcloudPhotos2/cache/${encodeURIComponent(localName)}`,
+      url: `/modules/MMM-Photos/cache/${encodeURIComponent(localName)}`,
       folderName: null, // pas de dossier : pas de titre d'album
       title: photo.name || null, // nom de la photo, modifiable dans le back-office : affiché à la place de l'album
       dateTaken: meta.dateTaken,
@@ -575,7 +575,7 @@ _fromExifDate: function(exifStr) {
       if (stat.isFile()) {
         fs.unlinkSync(filePath);
         if (this.dbMeta) this.dbMeta.delete(file);
-        console.log(`[MMM-NextcloudPhotos2] Erase from cache: ${file}`);
+        console.log(`[MMM-Photos] Erase from cache: ${file}`);
       }
     }
   },
@@ -585,14 +585,14 @@ _fromExifDate: function(exifStr) {
     try {
       settings = this.databaseSettings();
     } catch (err) {
-      console.error(`[MMM-NextcloudPhotos2] Configuration incomplète : ${err.message}`);
+      console.error(`[MMM-Photos] Configuration incomplète : ${err.message}`);
       this.sendSocketNotification("AUTH_ERROR", `Configuration incomplète : ${err.message}`);
       return;
     }
 
     try {
       if (!isRetry) {
-        console.log("[MMM-NextcloudPhotos2] Synchro (base de données) beginning...");
+        console.log("[MMM-Photos] Synchro (base de données) beginning...");
         this.retryCount = 0;
       }
 
@@ -604,7 +604,7 @@ _fromExifDate: function(exifStr) {
         try {
           photos.push(await this.cacheDatabasePhoto(photo, settings.deviceId));
         } catch (dlErr) {
-          console.error(`[MMM-NextcloudPhotos2] Error (photo ${photo && photo.id}):`, dlErr.message);
+          console.error(`[MMM-Photos] Error (photo ${photo && photo.id}):`, dlErr.message);
         }
       }
       // Si le serveur a des photos mais qu'aucune n'a pu être récupérée (panne passagère) : on garde l'affichage actuel
@@ -615,10 +615,10 @@ _fromExifDate: function(exifStr) {
 
       this.photoList = photos;
       this.sendSocketNotification("PHOTOS_UPDATED", this.photoList);
-      console.log(`[MMM-NextcloudPhotos2] Update ending. ${photos.length} pictures available.`);
+      console.log(`[MMM-Photos] Update ending. ${photos.length} pictures available.`);
     } catch (err) {
       const status = err.response && err.response.status;
-      console.error("[MMM-NextcloudPhotos2] Synchro error:", status ? `HTTP ${status}` : err.message);
+      console.error("[MMM-Photos] Synchro error:", status ? `HTTP ${status}` : err.message);
 
       if (status === 401 && this.retryCount < MAX_RETRY_COUNT) {
         this.retryCount++;
@@ -659,7 +659,7 @@ _fromExifDate: function(exifStr) {
 
     try {
       if (!isRetry) {
-        console.log("[MMM-NextcloudPhotos2] Synchro beginning...");
+        console.log("[MMM-Photos] Synchro beginning...");
         this.retryCount = 0;
       }
 
@@ -672,13 +672,13 @@ _fromExifDate: function(exifStr) {
           localPaths.push({
             name: localName,
             path: localPath,
-            url: `/modules/MMM-NextcloudPhotos2/cache/${encodeURIComponent(localName)}`,
+            url: `/modules/MMM-Photos/cache/${encodeURIComponent(localName)}`,
             folderName: exifData?.folderName,
             dateTaken: exifData?.dateTaken, // Date de prise de vue
             location: exifData?.location,  // Ville et pays
           });
         } catch (dlErr) {
-          console.error(`[MMM-NextcloudPhotos2] Error (${photo.name}):`, dlErr.message);
+          console.error(`[MMM-Photos] Error (${photo.name}):`, dlErr.message);
         }
       }
 
@@ -692,16 +692,16 @@ _fromExifDate: function(exifStr) {
           const stat = fs.lstatSync(filePath);
           if (stat.isFile()) {
             fs.unlinkSync(filePath);
-            console.log(`[MMM-NextcloudPhotos2] Erase from cache: ${file}`);
+            console.log(`[MMM-Photos] Erase from cache: ${file}`);
           }
         }
       }
 
       this.photoList = localPaths;
       this.sendSocketNotification("PHOTOS_UPDATED", this.photoList);
-      console.log(`[MMM-NextcloudPhotos2] Update ending. ${localPaths.length} pictures available.`);
+      console.log(`[MMM-Photos] Update ending. ${localPaths.length} pictures available.`);
     } catch (err) {
-      console.error("[MMM-NextcloudPhotos2] Synchro error:", err.message);
+      console.error("[MMM-Photos] Synchro error:", err.message);
 
       if (err.response?.status === 401 && this.retryCount < MAX_RETRY_COUNT) {
         this.retryCount++;
