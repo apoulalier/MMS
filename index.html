@@ -92,8 +92,8 @@
         color: #e8a598;
       }
       #mm-splash .mm-splash-qr {
-        width: 15rem;
-        height: 15rem;
+        width: 11rem;
+        height: 11rem;
         margin-top: 2rem;
         padding: 1rem;
         background: #fff;
@@ -119,11 +119,9 @@
       #mm-splash .mm-splash-etape:empty {
         display: none;
       }
+      /* Sous le contenu (et non collée en bas de l'écran) : ne chevauche jamais le QR code. */
       #mm-splash .mm-splash-etape {
-        position: absolute;
-        bottom: 3rem;
-        left: 0;
-        right: 0;
+        margin-top: 3rem;
         font-size: 1rem;
         letter-spacing: 0.25em;
         text-transform: uppercase;
