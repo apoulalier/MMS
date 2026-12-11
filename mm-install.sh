@@ -6,6 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "${1:-}" = "--pull" ]; then
+  # Le dépôt est public : on passe un ancien clone SSH en HTTPS (plus besoin de deploy key).
+  origin_url="$(git config --get remote.origin.url)"
+  if [[ "$origin_url" == git@github.com:* ]]; then
+    https_url="https://github.com/${origin_url#git@github.com:}"
+    echo "== origin : $origin_url -> $https_url"
+    git remote set-url origin "$https_url"
+  fi
   git pull --ff-only
 fi
 
