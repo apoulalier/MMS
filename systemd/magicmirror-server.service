@@ -10,6 +10,9 @@ Wants=network-online.target
 [Service]
 User=mm
 WorkingDirectory=/home/mm/MagicMirror
+# « localhost » en IPv4 d'abord : sur Raspberry Pi OS il se résout sinon en ::1, et un
+# config.js qui écoute sur localhost ne serait pas joignable par mm-server (127.0.0.1).
+Environment=NODE_OPTIONS=--dns-result-order=ipv4first
 ExecStart=/usr/bin/node serveronly
 Restart=always
 RestartSec=3

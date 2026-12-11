@@ -64,10 +64,22 @@ Migration (une seule fois par Pi) :
 
 ```bash
 sudo systemctl disable --now magicmirror.service
+echo "127.0.0.1 mm-server" | sudo tee -a /etc/hosts     # nom local du serveur pour la fenêtre
 sudo cp /home/mm/MagicMirror/systemd/magicmirror-*.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now magicmirror-server.service magicmirror-display.service
 ```
+
+Pourquoi `mm-server` : `clientonly` (la fenêtre) refuse `localhost`, `127.0.0.1` et `::1` et
+n'ouvre alors aucune fenêtre (message `Usage: 'node clientonly --address …'`). `mm-server` désigne
+la même machine en IPv4. Le serveur résout `localhost` en IPv4 d'abord
+(`NODE_OPTIONS=--dns-result-order=ipv4first`) : sur Raspberry Pi OS, `localhost` donne sinon `::1`,
+et un `config.js` qui écoute sur `localhost` ne serait pas joignable en `127.0.0.1`. Si cloud-init
+gère `/etc/hosts` (`manage_etc_hosts`), ajoute aussi la ligne à `/etc/cloud/templates/hosts.*.tmpl`,
+sinon elle disparaît au redémarrage. Les miroirs préparés avec le dépôt `mm` ont déjà tout cela.
+
+Sous Wayland (Raspberry Pi OS Trixie, labwc), remplace dans `magicmirror-display.service`
+`DISPLAY=:0` par `WAYLAND_DISPLAY=wayland-0` et `XDG_RUNTIME_DIR=/run/user/1000`.
 
 Si l'utilisateur qui lance `getconfigmm.sh` a une règle sudoers limitée à
 `systemctl restart magicmirror.service`, ajoute la même règle pour `magicmirror-server.service`.
