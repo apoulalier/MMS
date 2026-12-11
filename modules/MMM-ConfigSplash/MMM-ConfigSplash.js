@@ -31,7 +31,8 @@ Module.register("MMM-ConfigSplash", {
 	},
 
 	// Phases de l'étape 2 pendant lesquelles l'écran reste affiché.
-	PHASES_RESEAU: ["recherche", "point-acces", "connexion", "erreur"],
+	// « demarrage » : connecté, MagicMirror redémarre ; l'écran reste le même pendant ce temps.
+	PHASES_RESEAU: ["recherche", "point-acces", "connexion", "demarrage", "erreur"],
 
 	start () {
 		window.mmSplashManaged = true; // désactive le filet de sécurité d'index.html
@@ -142,7 +143,7 @@ Module.register("MMM-ConfigSplash", {
 		switch (etat.phase) {
 			case "recherche":
 				titre = "Connexion au réseau…";
-				sous = "Recherche d'un câble réseau ou d'un Wi-Fi déjà connu";
+				sous = "Recherche d'un Wi-Fi déjà connu";
 				break;
 			case "point-acces":
 				titre = "Connectez votre miroir à votre Wi-Fi";
@@ -155,6 +156,10 @@ Module.register("MMM-ConfigSplash", {
 			case "connexion":
 				titre = `Connexion à «\u00a0${etat.ssid || "votre Wi-Fi"}\u00a0»…`;
 				sous = `Le Wi-Fi «\u00a0${ssidAp}\u00a0» disparaît pendant ce temps`;
+				break;
+			case "demarrage":
+				titre = etat.ssid ? `Connecté à «\u00a0${etat.ssid}\u00a0»` : "Connecté au réseau";
+				sous = "Votre miroir démarre…";
 				break;
 			default: // erreur
 				titre = "Le Wi-Fi du miroir ne démarre pas";
@@ -184,7 +189,9 @@ Module.register("MMM-ConfigSplash", {
 			if (reason === "io client disconnect") return; // la page se recharge d'elle-même
 			Log.warn("[MMM-ConfigSplash] Serveur indisponible : affichage de l'écran de mise à jour");
 			this.serverLost = true;
-			this.showSplash(this.config.updatingText, this.config.subText);
+			// Pendant l'étape 2 (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
+			// affiché : pas de « Mise à jour de la configuration… » entre deux.
+			if (!this.reseauActif) this.showSplash(this.config.updatingText, this.config.subText);
 		});
 
 		socket.on("connect", () => {
