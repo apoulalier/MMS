@@ -193,6 +193,24 @@ Module.register("MMM-ConfigSplash", {
 		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
 	},
 
+	// Note l'écran affiché : la page rechargée le reprend aussitôt (script d'index.html),
+	// au lieu de repartir sur « Démarrage en cours… ».
+	memoriserEcran () {
+		const el = this.splash();
+		const texte = (sel) => el.querySelector(sel)?.textContent || "";
+		const classes = ["mm-splash-reseau", "mm-splash-maj", "mm-splash-demarrage"].filter((c) => el.classList.contains(c));
+		try {
+			sessionStorage.setItem("mmSplash", JSON.stringify({
+				title: texte(".mm-splash-title"),
+				sub: texte(".mm-splash-sub"),
+				etape: texte(".mm-splash-etape"),
+				classes
+			}));
+		} catch {
+			// sans sessionStorage, la page repart simplement sur l'écran de démarrage
+		}
+	},
+
 	// Surveille la connexion avec le serveur MagicMirror.
 	watchServer () {
 		if (typeof io === "undefined") return;
@@ -210,7 +228,10 @@ Module.register("MMM-ConfigSplash", {
 		socket.on("connect", () => {
 			if (!this.serverLost) return;
 			Log.info("[MMM-ConfigSplash] Serveur revenu : rechargement de la page");
-			setTimeout(() => window.location.reload(), this.config.reloadDelay);
+			setTimeout(() => {
+				this.memoriserEcran();
+				window.location.reload();
+			}, this.config.reloadDelay);
 		});
 	}
 });

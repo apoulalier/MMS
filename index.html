@@ -199,6 +199,23 @@
     <script type="text/javascript">
       (function () {
         var el = document.getElementById("mm-splash");
+        // Rechargement demandé par MMM-ConfigSplash : on reprend l'écran affiché juste avant
+        // (par exemple « Connecté à … · Votre miroir démarre… ») au lieu de l'étape 1.
+        try {
+          var avant = JSON.parse(sessionStorage.getItem("mmSplash") || "null");
+          sessionStorage.removeItem("mmSplash");
+          if (avant) {
+            el.querySelector(".mm-splash-title").textContent = avant.title || "";
+            el.querySelector(".mm-splash-sub").textContent = avant.sub || "";
+            el.querySelector(".mm-splash-etape").textContent = avant.etape || "";
+            el.classList.remove("mm-splash-demarrage");
+            (avant.classes || []).forEach(function (c) {
+              if (/^mm-splash-(reseau|maj|demarrage)$/.test(c)) el.classList.add(c);
+            });
+          }
+        } catch (e) {
+          // écran de démarrage habituel
+        }
         // Le texte attend la police Roboto : sans cela il s'affiche d'abord dans la police par défaut du Pi.
         var showText = function () {
           el.classList.remove("mm-splash-fontwait");
