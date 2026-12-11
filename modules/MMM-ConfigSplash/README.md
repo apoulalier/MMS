@@ -9,6 +9,9 @@
 Pour que la fenêtre reste ouverte pendant le redémarrage, le serveur et l'affichage doivent tourner
 dans deux services séparés (voir `INSTALL-PI.md`, partie « Services systemd »).
 
+Le style de l'écran est dans `index.html` (balise `<style>` du `<head>`), pour qu'il soit prêt
+dès l'ouverture de la page. `logo-symira.svg` est une version claire du logo Symira, pour le fond noir.
+
 ## Configuration
 
 ```js
@@ -17,7 +20,7 @@ const entry = {
   config: {
     loadingText: "Chargement…",
     updatingText: "Mise à jour de la configuration…",
-    subText: "Le miroir revient dans un instant",
+    subText: "Votre miroir revient dans un instant",
     reloadDelay: 3000, // ms entre le retour du serveur et le rechargement
     fadeDuration: 1500 // ms
   }
