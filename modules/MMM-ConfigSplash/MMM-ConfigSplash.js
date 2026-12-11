@@ -103,9 +103,10 @@ Module.register("MMM-ConfigSplash", {
 		el.querySelector(".mm-splash-etape").textContent = "";
 	},
 
-	// Étape 1 : même écran que l'écran de démarrage du Pi et le fond du bureau.
+	// Démarrage : même écran que l'écran de démarrage du Pi et le fond du bureau,
+	// sans numéro d'étape (il prêtait à confusion).
 	etapeDemarrage () {
-		return `Étape 1 sur ${this.config.totalSteps}`;
+		return "";
 	},
 
 	// maj : écran « Mise à jour de la configuration… » (avec les points animés).
