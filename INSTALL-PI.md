@@ -5,7 +5,7 @@ Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et n
 | Module                                | Origine                                          | Rôle                          |
 | ------------------------------------- | ------------------------------------------------ | ----------------------------- |
 | `modules/MMM-GoogleTasksTiny`         | fork de da4throux/MMM-Buller                     | Tâches Google                 |
-| `modules/MMM-NextcloudPhotos2`        | fork de bohemtucsok/MMM-NextcloudPhotos          | Photos en fond d'écran        |
+| `modules/MMM-Photos`                  | fork de bohemtucsok/MMM-NextcloudPhotos          | Photos en fond d'écran        |
 | `modules/MMM-GoogleBirthdaysProvider` | fork de PalatinCoder/MMM-GoogleBirthdaysProvider | Anniversaires Google Contacts |
 | `modules/MMM-Worldclock`              | fork de ulrichwisser/MMM-Worldclock              | Horloges mondiales            |
 
@@ -13,8 +13,8 @@ Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
 - `config/config.js`
 - `config/GoogleToken/credentials.json` et `config/GoogleToken/token.json` (Google Agenda, Tasks, Contacts)
-- `config/device.token` (source « database » de MMM-NextcloudPhotos2, ou variable `PI_TOKEN`)
-- `modules/MMM-NextcloudPhotos2/tokens.json` (source « nextcloud ») et son dossier `cache/`
+- `config/device.token` (source « database » de MMM-Photos, ou variable `PI_TOKEN`)
+- `modules/MMM-Photos/tokens.json` (source « nextcloud ») et son dossier `cache/`
 
 ## Première installation (migration de l'ancien dossier)
 
@@ -29,7 +29,7 @@ cd MagicMirror
 cp ../MagicMirror.bak/config/config.js config/
 cp ../MagicMirror.bak/config/GoogleToken/credentials.json ../MagicMirror.bak/config/GoogleToken/token.json config/GoogleToken/
 cp ../MagicMirror.bak/config/device.token config/ 2>/dev/null || true
-cp ../MagicMirror.bak/modules/MMM-NextcloudPhotos2/tokens.json modules/MMM-NextcloudPhotos2/ 2>/dev/null || true
+cp ../MagicMirror.bak/modules/MMM-NextcloudPhotos2/tokens.json modules/MMM-Photos/ 2>/dev/null || true
 cp -r ../MagicMirror.bak/css/custom.css css/ 2>/dev/null || true
 
 ./mm-install.sh

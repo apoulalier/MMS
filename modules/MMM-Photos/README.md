@@ -159,7 +159,7 @@ If the MagicMirror service does not see these variables (they may only exist in 
 
 ```javascript
 {
-  module: "MMM-NextcloudPhotos2",
+  module: "MMM-Photos",
   position: "top_center",
   config: {
     // source: "database" is the default

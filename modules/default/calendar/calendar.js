@@ -239,6 +239,13 @@ Module.register("calendar", {
 			return wrapper;
 		}
 
+		// No calendar configured: nothing will ever be fetched, so don't stay on "Loading…".
+		if (!Array.isArray(this.config.calendars) || this.config.calendars.length === 0) {
+			wrapper.innerHTML = this.translate("NO_CALENDAR");
+			wrapper.className = `${this.config.tableClass} dimmed`;
+			return wrapper;
+		}
+
 		if (events.length === 0) {
 			wrapper.innerHTML = this.loaded ? this.translate("EMPTY") : this.translate("LOADING");
 			wrapper.className = `${this.config.tableClass} dimmed`;

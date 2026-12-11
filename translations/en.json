@@ -6,6 +6,7 @@
 	"TOMORROW": "Tomorrow",
 	"RUNNING": "Ends in",
 	"EMPTY": "No upcoming events.",
+	"NO_CALENDAR": "No calendar configured.",
 	"WEEK": "Week {weekNumber}",
 	"WEEK_SHORT": "W{weekNumber}",
 
