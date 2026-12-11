@@ -8,6 +8,7 @@
 	"DAYAFTERTOMORROW": "Après-demain",
 	"RUNNING": "Se termine dans",
 	"EMPTY": "Aucun RDV à venir.",
+	"NO_CALENDAR": "Aucun agenda configuré.",
 	"WEEK": "Semaine {weekNumber}",
 	"WEEK_SHORT": "S{weekNumber}",
 

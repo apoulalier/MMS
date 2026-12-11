@@ -1,4 +1,4 @@
-Module.register("MMM-NextcloudPhotos2", {
+Module.register("MMM-Photos", {
   defaults: {
     // Photo source:
     //   "database"  (default) photos added in the back-office, read with the device id/token
@@ -47,12 +47,12 @@ Module.register("MMM-NextcloudPhotos2", {
   layers: [],
 
   start: function () {
-    Log.info("[MMM-NextcloudPhotos2] Module loading...");
+    Log.info("[MMM-Photos] Module loading...");
     this.sendSocketNotification("SET_CONFIG", this.config);
   },
 
   getStyles: function () {
-    return ["MMM-NextcloudPhotos2.css"];
+    return ["MMM-Photos.css"];
   },
 
   getDom: function () {
@@ -100,7 +100,7 @@ Module.register("MMM-NextcloudPhotos2", {
 
   socketNotificationReceived: function (notification, payload) {
     if (notification === "PHOTOS_UPDATED") {
-      Log.info("[MMM-NextcloudPhotos2] " + payload.length + " photos update.");
+      Log.info("[MMM-Photos] " + payload.length + " photos update.");
       this.errorMessage = null;
       this.photos = payload;
 
@@ -124,7 +124,7 @@ Module.register("MMM-NextcloudPhotos2", {
     }
 
     if (notification === "AUTH_ERROR") {
-      Log.error("[MMM-NextcloudPhotos2] Auth error: " + payload);
+      Log.error("[MMM-Photos] Auth error: " + payload);
       this.errorMessage = payload;
       this.updateDom();
     }
@@ -147,7 +147,7 @@ Module.register("MMM-NextcloudPhotos2", {
 
   showNextPhoto: function () {
     if (this.photos.length === 0 || this.layers.length < 2) {
-      Log.warn("[MMM-NextcloudPhotos2] showNextPhoto: zero photo.");
+      Log.warn("[MMM-Photos] showNextPhoto: zero photo.");
       return;
     }
 
@@ -216,7 +216,7 @@ Module.register("MMM-NextcloudPhotos2", {
       info.appendChild(infoText);
     };
     img.onerror = function () {
-      Log.error("[MMM-NextcloudPhotos2] Error from loading : " + photo.url);
+      Log.error("[MMM-Photos] Error from loading : " + photo.url);
       img.onload = null;
       img.onerror = null;
       self._preloadImg = null;
