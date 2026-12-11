@@ -75,6 +75,58 @@
       #mm-splash .mm-splash-dots span:nth-child(2) {
         animation-delay: -0.16s;
       }
+      /* Étape 2 (connexion au réseau) : textes fixes, rien ne clignote. */
+      #mm-splash.mm-splash-reseau .mm-splash-logo {
+        width: 7rem;
+        margin-bottom: 2.5rem;
+      }
+      #mm-splash.mm-splash-reseau .mm-splash-dots {
+        display: none;
+      }
+      #mm-splash .mm-splash-alerte {
+        margin-top: 1.5rem;
+        max-width: 40rem;
+        font-size: 1.3rem;
+        color: #e8a598;
+      }
+      #mm-splash .mm-splash-qr {
+        width: 15rem;
+        height: 15rem;
+        margin-top: 2rem;
+        padding: 1rem;
+        background: #fff;
+        border-radius: 0.6rem;
+      }
+      #mm-splash .mm-splash-qr:not([src]) {
+        display: none;
+      }
+      #mm-splash .mm-splash-lignes {
+        margin: 2rem 0 0;
+        padding-left: 1.6rem;
+        max-width: 40rem;
+        text-align: left;
+        font-size: 1.3rem;
+        line-height: 1.5;
+        color: #ccc;
+      }
+      #mm-splash .mm-splash-lignes li {
+        margin: 0.5rem 0;
+      }
+      #mm-splash .mm-splash-alerte:empty,
+      #mm-splash .mm-splash-lignes:empty,
+      #mm-splash .mm-splash-etape:empty {
+        display: none;
+      }
+      #mm-splash .mm-splash-etape {
+        position: absolute;
+        bottom: 3rem;
+        left: 0;
+        right: 0;
+        font-size: 1rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: #d4b06a;
+      }
       @keyframes mm-splash-pulse {
         0%,
         80%,
