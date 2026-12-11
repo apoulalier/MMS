@@ -1,6 +1,6 @@
 # Installation sur le Raspberry Pi
 
-Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et nos modules :
+Ce dépôt public regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et nos modules :
 
 | Module                                | Origine                                          | Rôle                          |
 | ------------------------------------- | ------------------------------------------------ | ----------------------------- |
@@ -22,7 +22,7 @@ Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 cd /home/mm
 pm2 stop MagicMirror                       # ou la façon dont tu l'arrêtes
 mv MagicMirror MagicMirror.bak             # on garde l'ancien dossier le temps de vérifier
-git clone git@github.com:apoulalier/MMS.git MagicMirror
+git clone https://github.com/apoulalier/MMS.git MagicMirror
 cd MagicMirror
 
 # Récupérer la configuration et les secrets de l'ancienne installation
@@ -36,9 +36,12 @@ cp -r ../MagicMirror.bak/css/custom.css css/ 2>/dev/null || true
 pm2 start MagicMirror
 ```
 
-Le dépôt étant privé, le Pi doit pouvoir s'authentifier : une clé SSH du Pi ajoutée en
-« Deploy key » (lecture seule) du dépôt suffit (`ssh-keygen -t ed25519`, puis
-Settings > Deploy keys sur GitHub).
+Le dépôt étant public, le Pi n'a besoin d'aucune clé ni d'aucun accès GitHub pour cloner et
+se mettre à jour.
+
+Un Pi déjà installé avec l'ancienne adresse SSH (`git@github.com:…`) passe tout seul en HTTPS au
+prochain `./mm-install.sh --pull`. Sa deploy key peut ensuite être supprimée de GitHub
+(Settings > Deploy keys).
 
 Quand tout fonctionne, supprime `/home/mm/MagicMirror.bak`.
 
