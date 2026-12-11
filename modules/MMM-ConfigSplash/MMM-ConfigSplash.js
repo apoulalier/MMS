@@ -17,7 +17,7 @@
  */
 Module.register("MMM-ConfigSplash", {
 	defaults: {
-		loadingText: "Chargement…",
+		loadingText: "Démarrage en cours…",
 		updatingText: "Mise à jour de la configuration…",
 		subText: "Votre miroir revient dans un instant",
 		// Délai entre le retour du serveur et le rechargement de la page,
@@ -81,10 +81,11 @@ Module.register("MMM-ConfigSplash", {
 			lignes.className = "mm-splash-lignes";
 			const alerte = document.createElement("div");
 			alerte.className = "mm-splash-alerte";
+			el.querySelector(".mm-splash-sub").after(alerte, qr, lignes);
+		}
+		if (!el.querySelector(".mm-splash-etape")) {
 			const etape = document.createElement("div");
 			etape.className = "mm-splash-etape";
-			const sub = el.querySelector(".mm-splash-sub");
-			sub.after(alerte, qr, lignes);
 			el.appendChild(etape);
 		}
 		el.style.transitionDuration = `${this.config.fadeDuration}ms`;
@@ -93,7 +94,7 @@ Module.register("MMM-ConfigSplash", {
 
 	// Remet l'écran dans sa forme simple (titre, sous-titre, points).
 	resetEtape (el) {
-		el.classList.remove("mm-splash-reseau");
+		el.classList.remove("mm-splash-reseau", "mm-splash-maj", "mm-splash-demarrage");
 		const logo = el.querySelector(".mm-splash-logo");
 		if (logo && logo.dataset.logo) logo.src = logo.dataset.logo;
 		el.querySelector(".mm-splash-qr").removeAttribute("src");
@@ -102,11 +103,22 @@ Module.register("MMM-ConfigSplash", {
 		el.querySelector(".mm-splash-etape").textContent = "";
 	},
 
-	showSplash (title, sub) {
+	// Étape 1 : même écran que l'écran de démarrage du Pi et le fond du bureau.
+	etapeDemarrage () {
+		return `Étape 1 sur ${this.config.totalSteps}`;
+	},
+
+	// maj : écran « Mise à jour de la configuration… » (avec les points animés).
+	showSplash (title, sub, maj) {
 		const el = this.splash();
 		this.resetEtape(el);
 		el.querySelector(".mm-splash-title").textContent = title;
 		el.querySelector(".mm-splash-sub").textContent = sub || "";
+		if (maj) el.classList.add("mm-splash-maj");
+		else {
+			el.classList.add("mm-splash-demarrage");
+			el.querySelector(".mm-splash-etape").textContent = this.etapeDemarrage();
+		}
 		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
 	},
 
@@ -119,6 +131,8 @@ Module.register("MMM-ConfigSplash", {
 			this.resetEtape(el);
 			el.querySelector(".mm-splash-title").textContent = this.config.loadingText;
 			el.querySelector(".mm-splash-sub").textContent = "";
+			el.querySelector(".mm-splash-etape").textContent = this.etapeDemarrage();
+			el.classList.add("mm-splash-demarrage");
 		}, this.config.fadeDuration);
 	},
 
@@ -190,7 +204,7 @@ Module.register("MMM-ConfigSplash", {
 			this.serverLost = true;
 			// Pendant l'étape 2 (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
 			// affiché : pas de « Mise à jour de la configuration… » entre deux.
-			if (!this.reseauActif) this.showSplash(this.config.updatingText, this.config.subText);
+			if (!this.reseauActif) this.showSplash(this.config.updatingText, this.config.subText, true);
 		});
 
 		socket.on("connect", () => {

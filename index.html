@@ -77,8 +77,13 @@
         animation-delay: -0.16s;
       }
       /* Étape 2 (connexion au réseau) : textes fixes, rien ne clignote. */
-      #mm-splash.mm-splash-reseau .mm-splash-dots {
+      /* Points animés seulement pendant une mise à jour de la configuration :
+         les écrans d'étape restent fixes. */
+      #mm-splash .mm-splash-dots {
         display: none;
+      }
+      #mm-splash.mm-splash-maj .mm-splash-dots {
+        display: block;
       }
       #mm-splash .mm-splash-alerte {
         margin-top: 1.5rem;
@@ -124,6 +129,27 @@
         text-transform: uppercase;
         color: #d4b06a;
       }
+      /* Étape 1 : mêmes dimensions que l'image de l'écran de démarrage du Pi et du fond
+         du bureau (dépôt mm, symira-demarrage-bureau.png), pour un passage invisible. */
+      #mm-splash.mm-splash-demarrage .mm-splash-logo {
+        width: 191px;
+        margin-bottom: 56px;
+      }
+      #mm-splash.mm-splash-demarrage .mm-splash-title {
+        font-family: Inter, Roboto, sans-serif;
+        font-weight: 400;
+        font-size: 28px;
+        line-height: 32px;
+        color: #f4efe6;
+      }
+      #mm-splash.mm-splash-demarrage .mm-splash-etape {
+        position: static;
+        margin-top: 22px;
+        font-family: Inter, Roboto, sans-serif;
+        font-weight: 500;
+        font-size: 17px;
+        letter-spacing: 3px;
+      }
       @keyframes mm-splash-pulse {
         0%,
         80%,
@@ -165,11 +191,12 @@
     </div>
     <div class="region fullscreen above"><div class="container"></div></div>
     <!-- Écran de chargement, effacé par le module MMM-ConfigSplash quand le miroir est prêt (style dans le <head>). -->
-    <div id="mm-splash" class="mm-splash-fontwait">
+    <div id="mm-splash" class="mm-splash-fontwait mm-splash-demarrage">
       <img class="mm-splash-logo" src="modules/MMM-ConfigSplash/symira-symbole.svg" alt="" />
-      <div class="mm-splash-title">Chargement…</div>
+      <div class="mm-splash-title">Démarrage en cours…</div>
       <div class="mm-splash-sub"></div>
       <div class="mm-splash-dots"><span></span><span></span><span></span></div>
+      <div class="mm-splash-etape">Étape 1 sur 4</div>
     </div>
     <script type="text/javascript">
       (function () {
@@ -179,7 +206,7 @@
           el.classList.remove("mm-splash-fontwait");
         };
         if (document.fonts && document.fonts.load) {
-          document.fonts.load("300 1em Roboto", "Chargement… Mise à jour").then(showText, showText);
+          document.fonts.load("300 1em Roboto", "Démarrage en cours… Mise à jour").then(showText, showText);
         }
         setTimeout(showText, 3000);
         // Filet de sécurité : sans le module MMM-ConfigSplash, l'écran s'efface au bout d'une minute.
