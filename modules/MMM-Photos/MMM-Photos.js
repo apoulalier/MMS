@@ -32,8 +32,10 @@ Module.register("MMM-Photos", {
     maxWidth: 1920,                  // Max image width in pixels
     maxHeight: 1080,                 // Max image height in pixels
     imageQuality: 80,               // JPEG quality (1-100)
-    showWidth: 1920,
-    showHeight: 1080,
+    // Taille du cadre photo en pixels. 0 : taille donnée par le CSS (50vw x 75vh), comme sur le
+    // prototype. 1920 x 1080 par défaut recouvrait tout l'écran et masquait les autres modules.
+    showWidth: 0,
+    showHeight: 0,
     albums: ["TESTAX"],
     timeFormat: "DD/MM/YYYY HH:mm",
   },
