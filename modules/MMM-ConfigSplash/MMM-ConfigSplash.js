@@ -9,7 +9,7 @@
  *   reste affiché jusqu'à ce que tous les modules soient prêts, puis s'efface en fondu.
  * - Quand le serveur s'arrête : la page affiche « Mise à jour de la configuration… »
  *   au lieu de rester figée, puis se recharge d'elle-même quand le serveur revient.
- * - Étape 2 (connexion au réseau) : tant que wifi-setup.sh (dépôt mm) cherche le réseau
+ * - Étape 1 sur 3 (connexion au réseau) : tant que wifi-setup.sh (dépôt mm) cherche le réseau
  *   ou attend que le client choisisse son Wi-Fi, l'écran l'explique, avec le QR code du
  *   point d'accès « Miroir-<PI_ID> ». L'état vient de node_helper.js.
  *
@@ -27,10 +27,10 @@ Module.register("MMM-ConfigSplash", {
 		// État du réseau écrit par wifi-setup.sh (dépôt mm)
 		etatFile: "/run/miroir-wifi/etat.json",
 		qrFile: "/run/miroir-wifi/wifi-qr.svg",
-		totalSteps: 4
+		totalSteps: 3 // 1 Connexion au réseau, 2 Activation, 3 Configuration
 	},
 
-	// Phases de l'étape 2 pendant lesquelles l'écran reste affiché.
+	// Phases de la connexion au réseau pendant lesquelles l'écran reste affiché.
 	// « demarrage » : connecté, MagicMirror redémarre ; l'écran reste le même pendant ce temps.
 	PHASES_RESEAU: ["recherche", "point-acces", "connexion", "demarrage", "erreur"],
 
@@ -137,7 +137,7 @@ Module.register("MMM-ConfigSplash", {
 		}, this.config.fadeDuration);
 	},
 
-	// Étape 2 : connexion au réseau. Textes fixes, rien ne clignote.
+	// Étape 1 sur 3 : connexion au réseau. Textes fixes, rien ne clignote.
 	showReseau (etat, qr) {
 		const el = this.splash();
 		this.resetEtape(el);
@@ -190,7 +190,7 @@ Module.register("MMM-ConfigSplash", {
 			return li;
 		}));
 		const numero = etat.piId ? ` · Miroir n° ${etat.piId}` : "";
-		el.querySelector(".mm-splash-etape").textContent = `Étape 2 sur ${this.config.totalSteps} · Connexion au réseau${numero}`;
+		el.querySelector(".mm-splash-etape").textContent = `Étape 1 sur ${this.config.totalSteps} · Connexion au réseau${numero}`;
 		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
 	},
 
@@ -221,7 +221,7 @@ Module.register("MMM-ConfigSplash", {
 			if (reason === "io client disconnect") return; // la page se recharge d'elle-même
 			Log.warn("[MMM-ConfigSplash] Serveur indisponible : affichage de l'écran de mise à jour");
 			this.serverLost = true;
-			// Pendant l'étape 2 (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
+			// Pendant la connexion au réseau (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
 			// affiché : pas de « Mise à jour de la configuration… » entre deux.
 			if (!this.reseauActif) this.showSplash(this.config.updatingText, this.config.subText, true);
 		});

@@ -4,9 +4,9 @@
 (par exemple quand `getconfigmm.sh` applique une nouvelle configuration).
 
 - **Au démarrage** : « Chargement… » sur fond noir (défini dans `index.html`), qui s'efface en fondu quand tous les modules sont prêts.
-- **Étape 2, connexion au réseau** : tant que `wifi-setup.sh` (dépôt mm) cherche le réseau ou attend que le client
+- **Étape 1 sur 3, connexion au réseau** : tant que `wifi-setup.sh` (dépôt mm) cherche le réseau ou attend que le client
   choisisse son Wi-Fi, l'écran l'explique (« Connexion au réseau… », QR code du point d'accès « Miroir-<PI_ID> »,
-  échec du mot de passe…), avec « Étape 2 sur 4 » en bas. L'état est lu par `node_helper.js` dans
+  échec du mot de passe…), avec « Étape 1 sur 3 » en bas (étapes : réseau, activation, configuration ; le démarrage n'est pas numéroté). L'état est lu par `node_helper.js` dans
   `/run/miroir-wifi/etat.json` ; sans ce fichier, rien ne change.
 - **Quand le serveur redémarre** : « Mise à jour de la configuration… », puis la page se recharge toute seule quand le serveur revient.
 
