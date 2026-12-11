@@ -14,6 +14,80 @@
     <link rel="stylesheet" type="text/css" href="css/main.css" />
     <link rel="stylesheet" type="text/css" href="css/roboto.css" />
     <link rel="stylesheet" type="text/css" href="node_modules/animate.css/animate.min.css" />
+    <style>
+      /* Écran de chargement / mise à jour de la configuration (module MMM-ConfigSplash). */
+      #mm-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+        color: #fff;
+        font-family: Roboto, sans-serif;
+        font-weight: 300;
+        text-align: center;
+        opacity: 1;
+        transition: opacity 1.5s ease;
+      }
+      #mm-splash.mm-splash-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #mm-splash .mm-splash-logo {
+        width: 22rem;
+        max-width: 70vw;
+        margin-bottom: 3rem;
+      }
+      #mm-splash .mm-splash-title {
+        font-size: 2.4rem;
+        line-height: 1.3;
+      }
+      #mm-splash .mm-splash-sub {
+        margin-top: 0.8rem;
+        font-size: 1.3rem;
+        color: #999;
+      }
+      #mm-splash .mm-splash-sub:empty {
+        display: none;
+      }
+      #mm-splash.mm-splash-fontwait .mm-splash-title,
+      #mm-splash.mm-splash-fontwait .mm-splash-sub {
+        visibility: hidden;
+      }
+      #mm-splash .mm-splash-dots {
+        margin-top: 2rem;
+      }
+      #mm-splash .mm-splash-dots span {
+        display: inline-block;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin: 0 0.35rem;
+        border-radius: 50%;
+        background: #8a6d2f;
+        animation: mm-splash-pulse 1.4s infinite ease-in-out both;
+      }
+      #mm-splash .mm-splash-dots span:nth-child(1) {
+        animation-delay: -0.32s;
+      }
+      #mm-splash .mm-splash-dots span:nth-child(2) {
+        animation-delay: -0.16s;
+      }
+      @keyframes mm-splash-pulse {
+        0%,
+        80%,
+        100% {
+          opacity: 0.15;
+          transform: scale(0.7);
+        }
+        40% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+    </style>
     <!-- custom.css is loaded by the loader.js to make sure it's loaded after the module css files. -->
 
     <script type="text/javascript">
@@ -41,21 +115,29 @@
       <div class="region bottom right"><div class="container"></div></div>
     </div>
     <div class="region fullscreen above"><div class="container"></div></div>
-    <!-- Écran de chargement, effacé par le module MMM-ConfigSplash quand le miroir est prêt. -->
-    <div
-      id="mm-splash"
-      style="position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; background: #000; color: #fff; font-family: Roboto, sans-serif; transition: opacity 1.5s ease"
-    >
+    <!-- Écran de chargement, effacé par le module MMM-ConfigSplash quand le miroir est prêt (style dans le <head>). -->
+    <div id="mm-splash" class="mm-splash-fontwait">
+      <img class="mm-splash-logo" src="modules/MMM-ConfigSplash/logo-symira.svg" alt="" />
+      <div class="mm-splash-title">Chargement…</div>
+      <div class="mm-splash-sub"></div>
       <div class="mm-splash-dots"><span></span><span></span><span></span></div>
-      <div class="mm-splash-title" style="font-size: 2.6rem; font-weight: 300">Chargement…</div>
-      <div class="mm-splash-sub" style="font-size: 1.3rem; font-weight: 300; color: #999"></div>
     </div>
     <script type="text/javascript">
-      // Filet de sécurité : sans le module MMM-ConfigSplash, l'écran s'efface au bout d'une minute.
-      setTimeout(function () {
+      (function () {
         var el = document.getElementById("mm-splash");
-        if (el && !el.classList.contains("mm-splash-hidden") && !window.mmSplashManaged) el.style.display = "none";
-      }, 60000);
+        // Le texte attend la police Roboto : sans cela il s'affiche d'abord dans la police par défaut du Pi.
+        var showText = function () {
+          el.classList.remove("mm-splash-fontwait");
+        };
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load("300 1em Roboto", "Chargement… Mise à jour").then(showText, showText);
+        }
+        setTimeout(showText, 3000);
+        // Filet de sécurité : sans le module MMM-ConfigSplash, l'écran s'efface au bout d'une minute.
+        setTimeout(function () {
+          if (!window.mmSplashManaged) el.style.display = "none";
+        }, 60000);
+      })();
     </script>
     <script type="text/javascript" src="socket.io/socket.io.js"></script>
     <script type="text/javascript" src="node_modules/nunjucks/browser/nunjucks.min.js"></script>
