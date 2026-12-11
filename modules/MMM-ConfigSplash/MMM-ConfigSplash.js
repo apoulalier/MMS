@@ -16,15 +16,11 @@ Module.register("MMM-ConfigSplash", {
 	defaults: {
 		loadingText: "Chargement…",
 		updatingText: "Mise à jour de la configuration…",
-		subText: "Le miroir revient dans un instant",
+		subText: "Votre miroir revient dans un instant",
 		// Délai entre le retour du serveur et le rechargement de la page,
 		// pour laisser aux modules côté serveur le temps de démarrer.
 		reloadDelay: 3000,
 		fadeDuration: 1500
-	},
-
-	getStyles () {
-		return ["MMM-ConfigSplash.css"];
 	},
 
 	start () {
@@ -45,7 +41,7 @@ Module.register("MMM-ConfigSplash", {
 		if (!el) {
 			el = document.createElement("div");
 			el.id = "mm-splash";
-			el.innerHTML = "<div class=\"mm-splash-dots\"><span></span><span></span><span></span></div><div class=\"mm-splash-title\"></div><div class=\"mm-splash-sub\"></div>";
+			el.innerHTML = "<div class=\"mm-splash-title\"></div><div class=\"mm-splash-sub\"></div><div class=\"mm-splash-dots\"><span></span><span></span><span></span></div>";
 			document.body.appendChild(el);
 		}
 		el.style.transitionDuration = `${this.config.fadeDuration}ms`;
@@ -56,7 +52,7 @@ Module.register("MMM-ConfigSplash", {
 		const el = this.splash();
 		el.querySelector(".mm-splash-title").textContent = title;
 		el.querySelector(".mm-splash-sub").textContent = sub || "";
-		el.classList.remove("mm-splash-hidden");
+		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
 	},
 
 	hideSplash () {
