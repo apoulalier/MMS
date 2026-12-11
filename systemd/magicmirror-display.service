@@ -1,7 +1,7 @@
 # Fenêtre plein écran (Electron) qui affiche le serveur local.
 # Elle n'est pas redémarrée lors d'un changement de configuration.
-# À adapter si l'affichage est sous Wayland : remplacer DISPLAY par WAYLAND_DISPLAY=wayland-1
-# (ou wayland-0 selon le Pi).
+# À adapter si l'affichage est sous Wayland (Trixie) : remplacer DISPLAY=:0 par
+# WAYLAND_DISPLAY=wayland-0 et ajouter XDG_RUNTIME_DIR=/run/user/1000.
 [Unit]
 Description=MagicMirror (affichage)
 After=magicmirror-server.service graphical.target
@@ -14,7 +14,9 @@ Environment=DISPLAY=:0
 Environment=XAUTHORITY=/home/mm/.Xauthority
 # Attend que le serveur réponde avant d'ouvrir la fenêtre.
 ExecStartPre=/bin/sh -c 'until curl -sf http://localhost:8080/version > /dev/null; do sleep 1; done'
-ExecStart=/usr/bin/node clientonly --address localhost --port 8080
+# clientonly refuse « localhost », 127.0.0.1 et ::1 (il n'ouvre alors aucune fenêtre) :
+# mm-server est un nom local pour 127.0.0.1, déclaré dans /etc/hosts (voir INSTALL-PI.md).
+ExecStart=/usr/bin/node clientonly --address mm-server --port 8080
 Restart=always
 RestartSec=5
 
