@@ -179,14 +179,23 @@ Module.register("MMM-GoogleTasksTiny", {
     const lists = this.config.lists;
     const now = new Date();
 
+    // Messages en français, lisibles par le propriétaire du miroir (pas de jargon technique).
+    if (this.googleProblem) {
+      wrapper.className = "dimmed light small";
+      wrapper.textContent = this.googleProblem === "AUTH_MISSING"
+        ? "Compte Google non connecté : connectez-le depuis votre espace de configuration."
+        : "Google ne répond pas ou la connexion a expiré : reconnectez votre compte Google depuis votre espace de configuration.";
+      return wrapper;
+    }
+
     if (lists.length === 0) {
-      wrapper.className = "small";
-      wrapper.innerHTML = "Your configuration requires a 'lists' element.<br />Check github da4throux/MMM-Buller<br />for more information";
+      wrapper.className = "dimmed light small";
+      wrapper.textContent = "Aucune liste de tâches choisie : ajoutez-en depuis votre espace de configuration.";
       return wrapper;
     }
 
     if (!this.loaded) {
-      wrapper.innerHTML = "Loading information ...";
+      wrapper.innerHTML = "Chargement des tâches…";
       wrapper.className = "dimmed light small";
       return wrapper;
     }
@@ -221,7 +230,13 @@ Module.register("MMM-GoogleTasksTiny", {
     var now = new Date();
     this.caller = notification;
     switch (notification) {
+      case "AUTH_MISSING":
+      case "GOOGLE_ERROR":
+        this.googleProblem = notification;
+        this.updateDom();
+        break;
       case "DATA":
+        this.googleProblem = null;
         this.infos = payload;
         if (!this.loaded) {
           this.loaded = true;
