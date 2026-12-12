@@ -27,14 +27,16 @@
             <span class="wi wi-humidity humidity-icon"></span>
           </td>
         {% endif %}
+        {# Symira : ni « 0 mm » ni « 0 % » quand il ne pleut pas (cellules gardées vides pour l'alignement). #}
+        {% set dry = not (hour.precipitationAmount > 0) and not (hour.precipitationProbability > 0) %}
         {% if config.showPrecipitationAmount %}
           {% if (not config.hideZeroes or hour.precipitationAmount>0) %}
-            <td class="align-right bright precipitation-amount">{{ hour.precipitationAmount | unit("precip", hour.precipitationUnits) }}</td>
+            <td class="align-right bright precipitation-amount">{% if not dry %}{{ hour.precipitationAmount | unit("precip", hour.precipitationUnits) }}{% endif %}</td>
           {% endif %}
         {% endif %}
         {% if config.showPrecipitationProbability %}
           {% if (not config.hideZeroes or hour.precipitationAmount>0) %}
-            <td class="align-right bright precipitation-prob">{{ hour.precipitationProbability | unit('precip', '%') }}</td>
+            <td class="align-right bright precipitation-prob">{% if not dry %}{{ hour.precipitationProbability | unit('precip', '%') }}{% endif %}</td>
           {% endif %}
         {% endif %}
       </tr>
