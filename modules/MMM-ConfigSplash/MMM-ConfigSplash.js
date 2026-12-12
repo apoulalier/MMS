@@ -7,7 +7,7 @@
  *
  * - Au chargement : l'écran #mm-splash défini dans index.html (« Chargement… »)
  *   reste affiché jusqu'à ce que tous les modules soient prêts, puis s'efface en fondu.
- * - Quand le serveur s'arrête : la page affiche « Mise à jour de la configuration… »
+ * - Quand le serveur s'arrête : la page affiche « Mise à jour de la configuration »
  *   au lieu de rester figée, puis se recharge d'elle-même quand le serveur revient.
  * - Étape 1 sur 3 (connexion au réseau) : tant que wifi-setup.sh (dépôt mm) cherche le réseau
  *   ou attend que le client choisisse son Wi-Fi, l'écran l'explique, avec le QR code du
@@ -24,7 +24,7 @@
 Module.register("MMM-ConfigSplash", {
 	defaults: {
 		loadingText: "Démarrage en cours…",
-		updatingText: "Mise à jour de la configuration…",
+		updatingText: "Mise à jour de la configuration",
 		subText: "Votre miroir revient dans un instant",
 		// Délai entre le retour du serveur et le rechargement de la page,
 		// pour laisser aux modules côté serveur le temps de démarrer.
@@ -143,7 +143,7 @@ Module.register("MMM-ConfigSplash", {
 		return "";
 	},
 
-	// maj : écran « Mise à jour de la configuration… » (avec les points animés).
+	// maj : écran « Mise à jour de la configuration » (avec les points animés).
 	showSplash (title, sub, maj) {
 		const el = this.splash();
 		this.resetEtape(el);
@@ -314,7 +314,7 @@ Module.register("MMM-ConfigSplash", {
 			Log.warn("[MMM-ConfigSplash] Serveur indisponible : affichage de l'écran de mise à jour");
 			this.serverLost = true;
 			// Pendant la connexion au réseau (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
-			// affiché : pas de « Mise à jour de la configuration… » entre deux.
+			// affiché : pas de « Mise à jour de la configuration » entre deux.
 			if (!this.etapeBloquante()) this.showSplash(this.config.updatingText, this.config.subText, true);
 		});
 

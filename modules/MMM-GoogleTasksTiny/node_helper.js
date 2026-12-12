@@ -62,6 +62,7 @@ module.exports = NodeHelper.create({
       })
       .catch(err => {
         console.error('The API returned an error: ' + err);
+        self.signaler('GOOGLE_ERROR');
       });
   },
   /**
@@ -78,7 +79,12 @@ module.exports = NodeHelper.create({
 
     // Check if we have previously stored a token.
     fs.readFile(self.TOKEN_PATH, (err, token) => {
-      if (err) return self.getNewToken(oAuth2Client, callback);
+      // Pas de jeton : la connexion Google n'a pas encore été faite (autostart.sh / espace de configuration).
+      // On le signale à l'écran au lieu d'attendre une saisie au clavier qui n'arrivera jamais sur le miroir.
+      if (err) {
+        console.error('Google token missing: ' + self.TOKEN_PATH);
+        return self.signaler('AUTH_MISSING');
+      }
       oAuth2Client.setCredentials(JSON.parse(token));
       self.oAuth2Client = oAuth2Client;
       callback(oAuth2Client);
@@ -147,6 +153,7 @@ module.exports = NodeHelper.create({
           console.log('No tasks found in list.');
           self.config.infos[listDescription.id] = [];
         }
+        self.probleme = null;
         self.sendSocketNotification("DATA", self.config.infos);
       })
       .catch(err => {
@@ -154,8 +161,17 @@ module.exports = NodeHelper.create({
       })
   },
 
+  // Problème Google (AUTH_MISSING, GOOGLE_ERROR) : gardé pour le redire à une page rechargée.
+  signaler: function(probleme) {
+    this.probleme = probleme;
+    this.sendSocketNotification(probleme);
+  },
+
   socketNotificationReceived: function(notification, payload) {
     var self = this;
+    if (notification === 'SET_CONFIG' && this.started && this.probleme) {
+      this.sendSocketNotification(this.probleme);
+    }
     if (notification === 'SET_CONFIG' && this.started == false) {
       this.config = payload;
       if (this.config.debug) {
@@ -165,7 +181,10 @@ module.exports = NodeHelper.create({
       //G Load client secrets from a local file.
       this.CREDENTIALS_PATH = this.path + '../../config/GoogleToken/credentials.json';
       fs.readFile(this.CREDENTIALS_PATH, (err, content) => {
-        if (err) return console.log('Error loading client secret file:', err);
+        if (err) {
+          console.log('Error loading client secret file:', err);
+          return self.signaler('AUTH_MISSING');
+        }
         // Authorize a client with credentials, then call the Google Tasks API.
         self.authorization = JSON.parse(content);
         self.authorize(self.authorization, self.getTaskLists.bind(self));

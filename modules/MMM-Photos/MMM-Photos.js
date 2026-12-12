@@ -79,7 +79,11 @@ Module.register("MMM-Photos", {
     if (this.photos.length === 0) {
       var loadingDiv = document.createElement("div");
       loadingDiv.className = "mmm-ncp-loading";
-      loadingDiv.textContent = this.noPhotos ? "No photos" : "Loading...";
+      loadingDiv.textContent = this.noPhotos
+        ? (this.config.source === "nextcloud"
+          ? "Aucune photo dans le dossier Nextcloud pour le moment."
+          : "Aucune photo pour le moment : ajoutez-en depuis votre espace de configuration, rubrique Photos.")
+        : "Chargement des photos…";
       wrapper.appendChild(loadingDiv);
       return wrapper;
     }
