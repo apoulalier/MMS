@@ -26,10 +26,13 @@ Module.register("MMM-ConfigSplash", {
 		loadingText: "Démarrage en cours…",
 		updatingText: "Mise à jour de la configuration",
 		subText: "Votre miroir revient dans un instant",
-		// Délai entre le retour du serveur et le rechargement de la page,
-		// pour laisser aux modules côté serveur le temps de démarrer.
-		reloadDelay: 3000,
-		fadeDuration: 1500,
+		// Délai entre le retour du serveur et le rechargement de la page. Les node_helpers sont branchés
+		// avant que le serveur ne traite la première connexion : une petite marge suffit.
+		reloadDelay: 300,
+		fadeDuration: 800,
+		// Pendant un redémarrage, on réessaie de joindre le serveur toutes les 0,5 s au plus
+		// (socket.io espace sinon ses tentatives jusqu'à 5 s).
+		reconnectDelayMax: 500,
 		// État du réseau écrit par wifi-setup.sh (dépôt mm)
 		etatFile: "/run/miroir-wifi/etat.json",
 		qrFile: "/run/miroir-wifi/wifi-qr.svg",
@@ -307,7 +310,11 @@ Module.register("MMM-ConfigSplash", {
 	// Surveille la connexion avec le serveur MagicMirror.
 	watchServer () {
 		if (typeof io === "undefined") return;
-		const socket = io("/", { path: `${config.basePath || "/"}socket.io` });
+		const socket = io("/", {
+			path: `${config.basePath || "/"}socket.io`,
+			reconnectionDelay: Math.min(300, this.config.reconnectDelayMax),
+			reconnectionDelayMax: this.config.reconnectDelayMax
+		});
 
 		socket.on("disconnect", (reason) => {
 			if (reason === "io client disconnect") return; // la page se recharge d'elle-même
