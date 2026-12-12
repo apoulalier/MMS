@@ -53,7 +53,7 @@ sudo systemctl restart magicmirror-server.service magicmirror-display.service
 
 ## Services systemd : serveur et affichage séparés
 
-Pour que le miroir affiche « Mise à jour de la configuration… » au lieu de repasser par le bureau
+Pour que le miroir affiche « Mise à jour de la configuration » au lieu de repasser par le bureau
 quand `getconfigmm.sh` applique une nouvelle configuration, le serveur et la fenêtre tournent dans
 deux services (fichiers dans `systemd/`) :
 
