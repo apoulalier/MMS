@@ -148,6 +148,57 @@
         font-size: 17px;
         letter-spacing: 3px;
       }
+      /* Étape 3 sur 3 (MMM-ConfigSplash) : bandeau en bas, par-dessus « Ma première config ». */
+      #mm-etape3 {
+        position: fixed;
+        left: 50%;
+        bottom: 3rem;
+        z-index: 9000;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 90vw;
+        display: flex;
+        align-items: center;
+        gap: 1.6rem;
+        padding: 1.2rem 1.8rem;
+        border: 1px solid #8a6d2f;
+        border-radius: 0.8rem;
+        background: rgba(0, 0, 0, 0.85);
+        color: #fff;
+        font-family: Roboto, sans-serif;
+        font-weight: 300;
+        text-align: left;
+        transition: opacity 1s ease;
+      }
+      #mm-etape3.mm-etape3-cache {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #mm-etape3 .mm-etape3-qr {
+        width: 7rem;
+        height: 7rem;
+        padding: 0.6rem;
+        background: #fff;
+        border-radius: 0.5rem;
+      }
+      #mm-etape3 .mm-etape3-qr:not([src]) {
+        display: none;
+      }
+      #mm-etape3 .mm-etape3-titre {
+        font-size: 1.6rem;
+      }
+      #mm-etape3 .mm-etape3-sous {
+        margin-top: 0.4rem;
+        font-size: 1.1rem;
+        color: #ccc;
+      }
+      #mm-etape3 .mm-etape3-etape {
+        margin-top: 0.8rem;
+        font-size: 0.85rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: #d4b06a;
+      }
       @keyframes mm-splash-pulse {
         0%,
         80%,

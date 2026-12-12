@@ -79,6 +79,7 @@ Temporary Items
 # Ignore users config files but keep the sample and the Google token tooling.
 /config/*
 !/config/config.js.sample
+!/config/premiere-config.js
 !/config/GoogleToken/
 /config/GoogleToken/*
 !/config/GoogleToken/generate_token_v2.js

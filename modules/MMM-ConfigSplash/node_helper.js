@@ -1,35 +1,75 @@
 /*
- * MMM-ConfigSplash, côté serveur : suit l'état du réseau écrit par wifi-setup.sh
- * (dépôt mm) dans /run/miroir-wifi/etat.json, et le transmet à l'écran.
+ * MMM-ConfigSplash, côté serveur : suit deux fichiers d'état et les transmet à l'écran.
  *
- * Sans ce fichier (miroir sans wifi-setup.sh, ou réglage du réseau terminé depuis
- * longtemps), rien ne change : l'écran se comporte comme avant.
+ * - /run/miroir-wifi/etat.json, écrit par wifi-setup.sh (dépôt mm) : étape 1, connexion au réseau ;
+ * - config/miroir-etat.json, écrit par getconfigmm.sh (dépôt Config) à chaque passage : étapes 2
+ *   (activation : le miroir n'est rattaché à aucun compte) et 3 (configuration : aucun réglage
+ *   enregistré, le miroir tourne sur « Ma première config »).
+ *
+ * Sans ces fichiers (miroir sans wifi-setup.sh, ancien serveur...), rien ne change : l'écran se
+ * comporte comme avant.
  */
 const fs = require("node:fs");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const NodeHelper = require("node_helper");
 
 module.exports = NodeHelper.create({
 	start () {
 		this.timer = null;
 		this.dernier = "";
+		this.qrCache = new Map(); // adresse -> SVG en base64 (null pendant la création)
 	},
 
 	socketNotificationReceived (notification, payload) {
 		if (notification !== "MIROIR_SUIVRE") return;
 		this.etatFile = payload.etatFile;
 		this.qrFile = payload.qrFile;
+		this.miroirFile = payload.miroirFile || path.resolve(this.path, "../../config/miroir-etat.json");
 		// Une page qui (re)démarre reçoit tout de suite l'état courant.
 		this.lire(true);
 		if (!this.timer) this.timer = setInterval(() => this.lire(false), 1000);
 	},
 
-	lire (forcer) {
-		let etat = null;
+	lireJson (fichier) {
 		try {
-			etat = JSON.parse(fs.readFileSync(this.etatFile, "utf8"));
+			return JSON.parse(fs.readFileSync(fichier, "utf8"));
 		} catch {
-			etat = null; // pas encore écrit, ou absent sur ce miroir
+			return null; // pas encore écrit, ou absent sur ce miroir
 		}
+	},
+
+	// QR code d'une adresse, produit par qrencode (installé par try.sh) et gardé en mémoire.
+	// Le premier appel lance la création et renvoie null : l'écran le reçoit au passage suivant.
+	qrDe (adresse) {
+		if (typeof adresse !== "string" || !(/^https?:\/\/\S+$/).test(adresse)) return null;
+		if (this.qrCache.has(adresse)) return this.qrCache.get(adresse);
+		this.qrCache.set(adresse, null);
+		execFile("qrencode", ["-t", "SVG", "-m", "1", "-o", "-", adresse], { timeout: 5000 }, (err, svg) => {
+			if (err) {
+				console.warn(`[MMM-ConfigSplash] QR code impossible (qrencode) : ${err.message}`);
+				return; // reste null : pas de QR code, le texte suffit
+			}
+			this.qrCache.set(adresse, Buffer.from(svg).toString("base64"));
+		});
+		return null;
+	},
+
+	// Garde seulement ce dont l'écran a besoin, avec des types sûrs.
+	miroirDe (brut) {
+		if (!brut || typeof brut !== "object") return null;
+		const texte = (v) => (typeof v === "string" && v.length < 500 ? v : null);
+		return {
+			claimed: brut.claimed !== false,
+			configured: brut.configured !== false,
+			serial: texte(brut.serial),
+			activationUrl: texte(brut.activationUrl),
+			configUrl: texte(brut.configUrl)
+		};
+	},
+
+	lire (forcer) {
+		const etat = this.lireJson(this.etatFile);
 		// Le QR code du point d'accès : SVG produit par qrencode, envoyé en base64
 		// (l'écran l'affiche dans une <img>, sans l'insérer dans la page).
 		let qr = null;
@@ -40,7 +80,10 @@ module.exports = NodeHelper.create({
 				qr = null;
 			}
 		}
-		const message = { etat, qr };
+		const miroir = this.miroirDe(this.lireJson(this.miroirFile));
+		const qrActivation = miroir && !miroir.claimed ? this.qrDe(miroir.activationUrl) : null;
+		const qrConfig = miroir && miroir.claimed && !miroir.configured ? this.qrDe(miroir.configUrl) : null;
+		const message = { etat, qr, miroir, qrActivation, qrConfig };
 		const cle = JSON.stringify(message);
 		if (forcer || cle !== this.dernier) {
 			this.dernier = cle;

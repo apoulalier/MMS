@@ -12,6 +12,12 @@
  * - Étape 1 sur 3 (connexion au réseau) : tant que wifi-setup.sh (dépôt mm) cherche le réseau
  *   ou attend que le client choisisse son Wi-Fi, l'écran l'explique, avec le QR code du
  *   point d'accès « Miroir-<PI_ID> ». L'état vient de node_helper.js.
+ * - Étape 2 sur 3 (activation) : tant que le miroir n'est rattaché à aucun compte, l'écran reste
+ *   affiché avec le QR code de la page d'activation de la boutique. C'est l'écran qui dit au
+ *   vendeur que la préparation est finie (le miroir peut être emballé).
+ * - Étape 3 sur 3 (configuration) : le miroir est rattaché mais tourne encore sur « Ma première
+ *   config » (aucun réglage enregistré) : la configuration s'affiche, avec un bandeau en bas et le
+ *   QR code du site de configuration. Le bandeau disparaît quand la vraie configuration arrive.
  *
  * Ce module n'a pas de position : il ne prend aucune place à l'écran.
  */
@@ -27,7 +33,10 @@ Module.register("MMM-ConfigSplash", {
 		// État du réseau écrit par wifi-setup.sh (dépôt mm)
 		etatFile: "/run/miroir-wifi/etat.json",
 		qrFile: "/run/miroir-wifi/wifi-qr.svg",
-		totalSteps: 3 // 1 Connexion au réseau, 2 Activation, 3 Configuration
+		totalSteps: 3, // 1 Connexion au réseau, 2 Activation, 3 Configuration
+		// true uniquement dans config/premiere-config.js : repère de la configuration de départ
+		// (affiche l'étape 3 même si l'état du serveur n'est pas encore connu).
+		premiereConfig: false
 	},
 
 	// Phases de la connexion au réseau pendant lesquelles l'écran reste affiché.
@@ -39,6 +48,7 @@ Module.register("MMM-ConfigSplash", {
 		this.serverLost = false;
 		this.modulesReady = false;
 		this.reseauActif = false;
+		this.activationActive = false;
 		this.watchServer();
 		this.sendSocketNotification("MIROIR_SUIVRE", { etatFile: this.config.etatFile, qrFile: this.config.qrFile });
 	},
@@ -46,22 +56,46 @@ Module.register("MMM-ConfigSplash", {
 	notificationReceived (notification) {
 		if (notification === "DOM_OBJECTS_CREATED") {
 			this.modulesReady = true;
-			if (!this.reseauActif) this.hideSplash();
+			if (!this.etapeBloquante()) this.hideSplash();
 		}
+	},
+
+	// Un écran d'étape (1 réseau, 2 activation) reste affiché par-dessus le miroir.
+	etapeBloquante () {
+		return this.reseauActif || this.activationActive;
 	},
 
 	socketNotificationReceived (notification, payload) {
 		if (notification !== "MIROIR_ETAT" || this.serverLost) return;
 		const etat = payload.etat;
+		const miroir = payload.miroir;
+		// Étape 1 : la connexion au réseau passe avant tout le reste.
 		if (etat && this.PHASES_RESEAU.includes(etat.phase)) {
 			this.reseauActif = true;
+			this.activationActive = false;
+			this.cacherBandeau();
 			this.showReseau(etat, payload.qr);
-		} else if (this.reseauActif) {
-			// Réseau réglé : retour à l'écran habituel.
+			return;
+		}
+		// Étape 2 : miroir rattaché à aucun compte.
+		if (miroir && miroir.claimed === false) {
 			this.reseauActif = false;
+			this.activationActive = true;
+			this.cacherBandeau();
+			this.showActivation(miroir, payload.qrActivation);
+			return;
+		}
+		if (this.etapeBloquante()) {
+			// Étape réglée : retour à l'écran habituel.
+			this.reseauActif = false;
+			this.activationActive = false;
 			if (this.modulesReady) this.hideSplash();
 			else this.showSplash(this.config.loadingText, "");
 		}
+		// Étape 3 : rattaché, mais aucun réglage enregistré (« Ma première config »).
+		const premiere = miroir ? miroir.configured === false : this.config.premiereConfig;
+		if (premiere) this.showBandeau(miroir, payload.qrConfig);
+		else this.cacherBandeau();
 	},
 
 	// Crée l'écran s'il n'existe pas déjà dans index.html, avec les éléments des étapes.
@@ -194,6 +228,64 @@ Module.register("MMM-ConfigSplash", {
 		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
 	},
 
+	// Étape 2 sur 3 : activation. Même présentation que l'étape 1.
+	showActivation (miroir, qr) {
+		const el = this.splash();
+		this.resetEtape(el);
+		el.classList.add("mm-splash-reseau");
+		const logo = el.querySelector(".mm-splash-logo");
+		if (logo) {
+			if (!logo.dataset.logo) logo.dataset.logo = logo.getAttribute("src");
+			logo.src = this.file("symira-symbole.svg");
+		}
+		let lignes;
+		if (miroir.activationUrl) {
+			lignes = [
+				"Scannez ce code avec votre téléphone.",
+				"Saisissez l'adresse e-mail de votre commande : vous recevrez un code pour activer votre miroir."
+			];
+		} else {
+			lignes = ["Ce miroir n'est encore rattaché à aucun compte : contactez l'Atelier en indiquant l'identifiant ci-dessous."];
+		}
+		el.querySelector(".mm-splash-title").textContent = "Activez votre miroir";
+		el.querySelector(".mm-splash-sub").textContent = "";
+		if (qr) el.querySelector(".mm-splash-qr").src = `data:image/svg+xml;base64,${qr}`;
+		el.querySelector(".mm-splash-lignes").replaceChildren(...lignes.map((t) => {
+			const li = document.createElement("li");
+			li.textContent = t;
+			return li;
+		}));
+		const numero = miroir.serial ? ` · ${miroir.serial}` : "";
+		el.querySelector(".mm-splash-etape").textContent = `Étape 2 sur ${this.config.totalSteps} · Activation${numero}`;
+		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
+	},
+
+	// Étape 3 sur 3 : bandeau en bas de l'écran, par-dessus « Ma première config ».
+	showBandeau (miroir, qr) {
+		let bandeau = document.getElementById("mm-etape3");
+		if (!bandeau) {
+			bandeau = document.createElement("div");
+			bandeau.id = "mm-etape3";
+			bandeau.innerHTML = "<img class=\"mm-etape3-qr\" alt=\"\"><div class=\"mm-etape3-texte\"><div class=\"mm-etape3-titre\"></div><div class=\"mm-etape3-sous\"></div><div class=\"mm-etape3-etape\"></div></div>";
+			document.body.appendChild(bandeau);
+		}
+		const adresse = miroir && miroir.configUrl ? miroir.configUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "") : "";
+		bandeau.querySelector(".mm-etape3-titre").textContent = "Personnalisez votre miroir";
+		bandeau.querySelector(".mm-etape3-sous").textContent = adresse
+			? `Scannez ce code, ou rendez-vous sur ${adresse}`
+			: "Rendez-vous sur votre espace de configuration";
+		bandeau.querySelector(".mm-etape3-etape").textContent = `Étape 3 sur ${this.config.totalSteps} · Configuration`;
+		const img = bandeau.querySelector(".mm-etape3-qr");
+		if (qr) img.src = `data:image/svg+xml;base64,${qr}`;
+		else img.removeAttribute("src");
+		bandeau.classList.remove("mm-etape3-cache");
+	},
+
+	cacherBandeau () {
+		const bandeau = document.getElementById("mm-etape3");
+		if (bandeau) bandeau.classList.add("mm-etape3-cache");
+	},
+
 	// Note l'écran affiché : la page rechargée le reprend aussitôt (script d'index.html),
 	// au lieu de repartir sur « Démarrage en cours… ».
 	memoriserEcran () {
@@ -223,7 +315,7 @@ Module.register("MMM-ConfigSplash", {
 			this.serverLost = true;
 			// Pendant la connexion au réseau (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
 			// affiché : pas de « Mise à jour de la configuration… » entre deux.
-			if (!this.reseauActif) this.showSplash(this.config.updatingText, this.config.subText, true);
+			if (!this.etapeBloquante()) this.showSplash(this.config.updatingText, this.config.subText, true);
 		});
 
 		socket.on("connect", () => {
