@@ -45,11 +45,34 @@ Quand tout fonctionne, supprime `/home/mm/MagicMirror.bak`.
 
 ## Mise à jour
 
+### Depuis Config (normal)
+
+Chaque miroir envoie sa version à Config à chaque passage de `getconfigmm.sh` (chaque minute). Dans Config,
+Administration → Miroirs :
+
+- **Version de référence** : version (tag `v1.2.0`) que doivent avoir tous les miroirs qui la suivent ;
+- pour un miroir : suivre la référence, **version fixée** (par exemple pour tester une version sur le miroir de la
+  maison avant tout le monde, ou revenir en arrière), ou **gelé** (jamais mis à jour) ;
+- **Mettre à jour maintenant** : sinon, le miroir attend la nuit (entre 3 h et 5 h, heure du Pi) pour se mettre à jour.
+
+Le miroir lance alors `mm-update.sh <tag>` : il récupère la version, lance `mm-install.sh`, redémarre MagicMirror et
+vérifie qu'il répond. Sinon, il remet tout seul la version d'avant (« retour automatique » dans Config). Après un
+échec, il ne réessaie pas la même version tant qu'on n'a pas cliqué sur « Mettre à jour maintenant » dans Config.
+
+Sur un miroir de développement, `MM_AUTO_UPDATE=0` dans `/etc/magicmirror/device.env` désactive ces mises à jour
+(il suit alors sa branche, voir ci-dessous). `MM_UPDATE_WINDOW="3-5"` change la plage de nuit.
+
+### À la main
+
 ```bash
 cd /home/mm/MagicMirror
-./mm-install.sh --pull
+./mm-update.sh v1.2.0        # une version publiée, avec retour automatique en cas d'échec
+# ou bien, pour suivre une branche (miroir de développement) :
+git checkout develop && ./mm-install.sh --pull
 sudo systemctl restart magicmirror-server.service magicmirror-display.service
 ```
+
+Un miroir mis sur une version par Config n'est plus sur une branche : `./mm-install.sh --pull` le signale et ne fait rien.
 
 ## Services systemd : serveur et affichage séparés
 
