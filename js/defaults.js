@@ -10,7 +10,9 @@ const defaults = {
 	port: port,
 	basePath: "/",
 	kioskmode: false,
-	electronOptions: {},
+	// Symira : fenêtre opaque (noire). Transparente, elle laissait voir le bureau à chaque
+	// rechargement de la page (après la connexion au Wi-Fi, une nouvelle configuration…).
+	electronOptions: { transparent: false },
 	ipWhitelist: ["127.0.0.1", "::ffff:127.0.0.1", "::1"],
 
 	language: "en",
