@@ -5,7 +5,25 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Même verrou que mm-update.sh : jamais deux installations en même temps, et getconfigmm.sh (dépôt Config) ne
+# redémarre pas MagicMirror pendant ce temps. Déjà pris quand c'est mm-update.sh qui nous lance.
+if [ -z "${MM_UPDATE_LOCK_HELD:-}" ]; then
+  LOCK_FILE="${MM_UPDATE_LOCK:-/tmp/mm-update.lock}"
+  [ -e "$LOCK_FILE" ] || { touch "$LOCK_FILE" && chmod 666 "$LOCK_FILE"; } 2> /dev/null || true
+  exec 9>> "$LOCK_FILE"
+  if ! flock -n 9; then
+    echo "Une mise à jour ou une installation est déjà en cours (verrou $LOCK_FILE)" >&2
+    exit 3
+  fi
+fi
+
 if [ "${1:-}" = "--pull" ]; then
+  if ! git symbolic-ref -q HEAD > /dev/null; then
+    # Miroir mis sur une version précise par Config (mm-update.sh) : pas de branche à suivre.
+    echo "Ce miroir est sur la version $(cat VERSION 2> /dev/null || echo '?') ($(git describe --tags --always 2> /dev/null)), choisie depuis Config." >&2
+    echo "Changez sa version dans Config, ou suivez de nouveau une branche : git checkout main && ./mm-install.sh --pull" >&2
+    exit 1
+  fi
   git pull --ff-only
 fi
 
