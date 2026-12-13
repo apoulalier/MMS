@@ -1,8 +1,7 @@
-# Tag de version automatique (règles dans BRANCHES.md), à partir du fichier VERSION :
-#  - fusion sur preprod : vX.Y.Z-rc.N (N suivant), release marquée « pre-release » ;
-#  - fusion sur main    : vX.Y.Z, release avec la section de VERSIONS.md.
-# Les miroirs ne prennent que ces tags (mm-update.sh, choisis dans Config). Si VERSION n'a pas été augmentée,
-# l'action échoue sur main (croix rouge sur le commit) au lieu de déplacer un tag déjà publié.
+# Tag de version automatique à chaque fusion (règles dans BRANCHES.md) :
+#  - sur preprod : vX.Y.Z-rc.N (N suivant ; rc.1 pour une nouvelle version) ;
+#  - sur main    : vX.Y.Z.
+# X.Y.Z est lu dans VERSION : il suffit d'augmenter la version dans la PR vers develop.
 name: Tag de version
 
 on:
@@ -23,39 +22,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          fetch-tags: true
 
-      - name: Créer le tag et la release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Poser le tag
         run: |
           set -euo pipefail
-          v=$(tr -d '[:space:]' < VERSION)
-          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::VERSION invalide : « $v » (attendu : 1.2.3)"; exit 1
+          version=$(tr -d '[:space:]' < VERSION)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version illisible dans VERSION : '$version' (attendu X.Y.Z)"; exit 1
           fi
-          if [ "$GITHUB_REF_NAME" = "main" ]; then
-            tag="v$v"
-            if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
-              if [ "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" ]; then echo "$tag déjà sur ce commit"; exit 0; fi
-              echo "::error::$tag existe déjà sur un autre commit : augmenter VERSION (et VERSIONS.md)"; exit 1
-            fi
-            prerelease=""
-          else
-            if git rev-parse -q --verify "refs/tags/v$v" > /dev/null; then
-              echo "::warning::v$v est déjà publiée sur main : augmenter VERSION pour une nouvelle préversion"; exit 0
-            fi
-            deja=$(git tag --points-at "$GITHUB_SHA" -l "v$v-rc.*")
-            if [ -n "$deja" ]; then echo "$deja déjà sur ce commit"; exit 0; fi
-            n=$(git tag -l "v$v-rc.*" | sed 's/.*-rc\.//' | sort -n | tail -1)
-            tag="v$v-rc.$(( ${n:-0} + 1 ))"
-            prerelease="--prerelease"
-          fi
-          # Notes : la section « ## X.Y.Z » de VERSIONS.md
-          awk -v v="$v" '$0 == "## " v {on=1; next} /^## / {on=0} on' VERSIONS.md > notes.md
-          [ -s notes.md ] || echo "Version $v" > notes.md
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "MMS ${tag#v}" "$GITHUB_SHA"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            tag="v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              if [ "$(git rev-list -n1 "$tag")" = "$GITHUB_SHA" ]; then echo "$tag déjà posé sur ce commit."; exit 0; fi
+              echo "::error::$tag existe déjà sur un autre commit : augmenter la version dans VERSION (PR vers develop)."; exit 1
+            fi
+          else
+            existing=$(git tag --points-at "$GITHUB_SHA" --list "v$version-rc.*" | head -n1)
+            if [ -n "$existing" ]; then echo "$existing déjà posé sur ce commit."; exit 0; fi
+            if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+              echo "::error::v$version est déjà publiée sur main : augmenter la version dans VERSION (PR vers develop)."; exit 1
+            fi
+            last=$(git tag --list "v$version-rc.*" | sed -E 's/.*-rc\.([0-9]+)$/\1/' | { grep -E '^[0-9]+$' || true; } | sort -n | tail -n1)
+            tag="v$version-rc.$(( ${last:-0} + 1 ))"
+          fi
+
+          git tag -a "$tag" -m "$tag" "$GITHUB_SHA"
           git push origin "refs/tags/$tag"
-          gh release create "$tag" --verify-tag --title "MMS ${tag#v}" --notes-file notes.md $prerelease
-          echo "Tag $tag créé sur $GITHUB_REF_NAME ($GITHUB_SHA)"
+          echo "Tag $tag posé sur ${GITHUB_SHA:0:7} ($GITHUB_REF_NAME)." | tee -a "$GITHUB_STEP_SUMMARY"
