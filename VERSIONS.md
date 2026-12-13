@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.1.1
+
+- « Ma première config » : le 👋 revient dans `console.log("Bonjour 👋");` (la police emoji est maintenant installée).
+
 ## 1.1.0
 
 - Préproduction (serveur Config hors production) : version en blanc, en bas à droite, en permanence.

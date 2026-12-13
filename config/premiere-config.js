@@ -44,7 +44,7 @@ let config = {
 					anytime: [
 						"Hello, world!",
 						"Bonjour le monde !",
-						"console.log(\"Bonjour !\");",
+						"console.log(\"Bonjour 👋\");",
 						"Votre miroir Symira est prêt",
 						"Première config : tout reste à écrire"
 					]
