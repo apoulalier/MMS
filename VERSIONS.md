@@ -6,6 +6,7 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 - Version plus visible sur l'écran de chargement : sous le texte, en gris clair (elle était en gris foncé tout en bas,
   invisible à travers le miroir).
+- Prévisions par jour : ni « 0 mm » ni « 0 % » quand il ne pleut pas (comme les prévisions horaires).
 - Retour de l'affichage plus rapide après un changement de configuration (PR 35).
 
 ## 1.0.0

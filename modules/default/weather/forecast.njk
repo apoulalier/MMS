@@ -23,11 +23,13 @@
         </td>
         <td class="align-right bright max-temp">{{ f.maxTemperature | roundValue | unit("temperature") | decimalSymbol }}</td>
         <td class="align-right min-temp">{{ f.minTemperature | roundValue | unit("temperature") | decimalSymbol }}</td>
+        {# Symira : ni « 0 mm » ni « 0 % » quand il ne pleut pas (cellules gardées vides pour l'alignement), comme hourly.njk. #}
+        {% set dry = not (f.precipitationAmount > 0) and not (f.precipitationProbability > 0) %}
         {% if config.showPrecipitationAmount %}
-          <td class="align-right bright precipitation-amount">{{ f.precipitationAmount | unit("precip", f.precipitationUnits) }}</td>
+          <td class="align-right bright precipitation-amount">{% if not dry %}{{ f.precipitationAmount | unit("precip", f.precipitationUnits) }}{% endif %}</td>
         {% endif %}
         {% if config.showPrecipitationProbability %}
-          <td class="align-right bright precipitation-prob">{{ f.precipitationProbability | unit('precip', '%') }}</td>
+          <td class="align-right bright precipitation-prob">{% if not dry %}{{ f.precipitationProbability | unit('precip', '%') }}{% endif %}</td>
         {% endif %}
         {% if config.showUVIndex %}
           <td class="align-right dimmed uv-index">
