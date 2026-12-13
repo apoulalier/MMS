@@ -1,0 +1,55 @@
+# Tag de version automatique à chaque fusion (règles dans BRANCHES.md) :
+#  - sur preprod : vX.Y.Z-rc.N (N suivant ; rc.1 pour une nouvelle version) ;
+#  - sur main    : vX.Y.Z.
+# X.Y.Z est lu dans VERSION : il suffit d'augmenter la version dans la PR vers develop.
+name: Tag de version
+
+on:
+  push:
+    branches: [preprod, main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-version
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Poser le tag
+        run: |
+          set -euo pipefail
+          version=$(tr -d '[:space:]' < VERSION)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version illisible dans VERSION : '$version' (attendu X.Y.Z)"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            tag="v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              if [ "$(git rev-list -n1 "$tag")" = "$GITHUB_SHA" ]; then echo "$tag déjà posé sur ce commit."; exit 0; fi
+              echo "::error::$tag existe déjà sur un autre commit : augmenter la version dans VERSION (PR vers develop)."; exit 1
+            fi
+          else
+            existing=$(git tag --points-at "$GITHUB_SHA" --list "v$version-rc.*" | head -n1)
+            if [ -n "$existing" ]; then echo "$existing déjà posé sur ce commit."; exit 0; fi
+            if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+              echo "::error::v$version est déjà publiée sur main : augmenter la version dans VERSION (PR vers develop)."; exit 1
+            fi
+            last=$(git tag --list "v$version-rc.*" | sed -E 's/.*-rc\.([0-9]+)$/\1/' | { grep -E '^[0-9]+$' || true; } | sort -n | tail -n1)
+            tag="v$version-rc.$(( ${last:-0} + 1 ))"
+          fi
+
+          git tag -a "$tag" -m "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "Tag $tag posé sur ${GITHUB_SHA:0:7} ($GITHUB_REF_NAME)." | tee -a "$GITHUB_STEP_SUMMARY"
