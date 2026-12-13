@@ -58,6 +58,18 @@
       #mm-splash.mm-splash-fontwait .mm-splash-sub {
         visibility: hidden;
       }
+      #mm-splash .mm-splash-version {
+        position: absolute;
+        bottom: 1.5rem;
+        left: 0;
+        right: 0;
+        font-size: 0.8rem;
+        color: #555;
+        letter-spacing: 0.1em;
+      }
+      #mm-splash .mm-splash-version:empty {
+        display: none;
+      }
       #mm-splash .mm-splash-dots {
         margin-top: 2rem;
       }
@@ -246,6 +258,7 @@
       <div class="mm-splash-sub"></div>
       <div class="mm-splash-dots"><span></span><span></span><span></span></div>
       <div class="mm-splash-etape"></div>
+      <div class="mm-splash-version"></div>
     </div>
     <script type="text/javascript">
       (function () {
@@ -266,6 +279,13 @@
           }
         } catch (e) {
           // écran de démarrage habituel
+        }
+        // Version de MMS déjà connue (page rechargée) : affichée tout de suite.
+        try {
+          var version = sessionStorage.getItem("mmVersion");
+          if (version) el.querySelector(".mm-splash-version").textContent = "Version " + version;
+        } catch (e) {
+          // affichée au premier état reçu du module
         }
         // Le texte attend la police Roboto : sans cela il s'affiche d'abord dans la police par défaut du Pi.
         var showText = function () {
