@@ -72,6 +72,9 @@ module.exports = NodeHelper.create({
 	// Mise à jour du logiciel en cours (mm-update.sh) : version visée, pour l'écran « Mise à jour du miroir ».
 	majDe (brut) {
 		if (!brut || brut.status !== "en_cours" || typeof brut.target !== "string") return null;
+		// Mise à jour interrompue (coupure de courant…) : au-delà de 45 min, on n'affiche plus « Mise à jour du miroir ».
+		const debut = Date.parse(brut.at);
+		if (!Number.isNaN(debut) && Date.now() - debut > 45 * 60 * 1000) return null;
 		return (/^v\d+\.\d+\.\d+(-rc\.\d+)?$/).test(brut.target) ? { target: brut.target } : null;
 	},
 
