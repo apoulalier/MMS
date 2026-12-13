@@ -2,6 +2,15 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.1.2
+
+- Mise à jour sans Internet : plus d'attente sans fin. Le miroir vérifie qu'Internet répond avant de commencer
+  (statut « attente », rien ne change, nouvel essai plus tard), et chaque téléchargement a un délai maximum avant le
+  retour à la version d'avant.
+- `mm-install.sh` ne réinstalle que les dépendances qui ont changé (plus rapide, et un retour en arrière hors ligne ne
+  casse plus rien).
+- L'écran « Mise à jour du miroir » s'efface si une mise à jour reste bloquée plus de 45 minutes.
+
 ## 1.1.1
 
 - « Ma première config » : le 👋 revient dans `console.log("Bonjour 👋");` (la police emoji est maintenant installée).
