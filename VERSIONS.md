@@ -2,6 +2,12 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.0.1
+
+- Version plus visible sur l'écran de chargement : sous le texte, en gris clair (elle était en gris foncé tout en bas,
+  invisible à travers le miroir).
+- Retour de l'affichage plus rapide après un changement de configuration (PR 35).
+
 ## 1.0.0
 
 - Première version numérotée. Base MagicMirror 2.34.0, modules Symira (MMM-ConfigSplash, MMM-Photos, Google…).
