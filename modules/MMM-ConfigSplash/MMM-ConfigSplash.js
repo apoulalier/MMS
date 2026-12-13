@@ -19,6 +19,10 @@
  *   config » (aucun réglage enregistré) : la configuration s'affiche, avec un bandeau en bas et le
  *   QR code du site de configuration. Le bandeau disparaît quand la vraie configuration arrive.
  *
+ * - Version : la version de MMS (fichier VERSION) s'affiche en petit en bas de l'écran de chargement.
+ *   Pendant une mise à jour du logiciel (mm-update.sh, demandée depuis Config), l'écran dit
+ *   « Mise à jour du miroir » au lieu de « Mise à jour de la configuration ».
+ *
  * Ce module n'a pas de position : il ne prend aucune place à l'écran.
  */
 Module.register("MMM-ConfigSplash", {
@@ -26,6 +30,8 @@ Module.register("MMM-ConfigSplash", {
 		loadingText: "Démarrage en cours…",
 		updatingText: "Mise à jour de la configuration",
 		subText: "Votre miroir revient dans un instant",
+		softwareUpdatingText: "Mise à jour du miroir",
+		softwareSubText: "Votre miroir revient dans quelques minutes",
 		// Délai entre le retour du serveur et le rechargement de la page. Les node_helpers sont branchés
 		// avant que le serveur ne traite la première connexion : une petite marge suffit.
 		reloadDelay: 300,
@@ -70,6 +76,8 @@ Module.register("MMM-ConfigSplash", {
 
 	socketNotificationReceived (notification, payload) {
 		if (notification !== "MIROIR_ETAT" || this.serverLost) return;
+		this.majLogiciel = payload.maj || null;
+		this.afficherVersion(payload.version);
 		const etat = payload.etat;
 		const miroir = payload.miroir;
 		// Étape 1 : la connexion au réseau passe avant tout le reste.
@@ -99,6 +107,24 @@ Module.register("MMM-ConfigSplash", {
 		const premiere = miroir ? miroir.configured === false : this.config.premiereConfig;
 		if (premiere) this.showBandeau(miroir, payload.qrConfig);
 		else this.cacherBandeau();
+	},
+
+	// Version de MMS, en petit en bas de l'écran de chargement (rien si elle est inconnue).
+	afficherVersion (version) {
+		if (typeof version !== "string") return;
+		const el = this.splash();
+		let v = el.querySelector(".mm-splash-version");
+		if (!v) {
+			v = document.createElement("div");
+			v.className = "mm-splash-version";
+			el.appendChild(v);
+		}
+		v.textContent = `Version ${version}`;
+		try {
+			sessionStorage.setItem("mmVersion", version);
+		} catch {
+			// rien : la version s'affichera au prochain état reçu
+		}
 	},
 
 	// Crée l'écran s'il n'existe pas déjà dans index.html, avec les éléments des étapes.
@@ -322,7 +348,9 @@ Module.register("MMM-ConfigSplash", {
 			this.serverLost = true;
 			// Pendant la connexion au réseau (redémarrage après la connexion au Wi-Fi), l'écran en cours reste
 			// affiché : pas de « Mise à jour de la configuration » entre deux.
-			if (!this.etapeBloquante()) this.showSplash(this.config.updatingText, this.config.subText, true);
+			if (this.etapeBloquante()) return;
+			if (this.majLogiciel) this.showSplash(this.config.softwareUpdatingText, `${this.config.softwareSubText} · ${this.majLogiciel.target}`, true);
+			else this.showSplash(this.config.updatingText, this.config.subText, true);
 		});
 
 		socket.on("connect", () => {

@@ -6,6 +6,9 @@
  *   (activation : le miroir n'est rattaché à aucun compte) et 3 (configuration : aucun réglage
  *   enregistré, le miroir tourne sur « Ma première config »).
  *
+ * - config/mm-update-etat.json, écrit par mm-update.sh : mise à jour du logiciel en cours ;
+ * - VERSION, à la racine du dépôt : version de MMS, affichée en petit sur l'écran de chargement.
+ *
  * Sans ces fichiers (miroir sans wifi-setup.sh, ancien serveur...), rien ne change : l'écran se
  * comporte comme avant.
  */
@@ -26,9 +29,27 @@ module.exports = NodeHelper.create({
 		this.etatFile = payload.etatFile;
 		this.qrFile = payload.qrFile;
 		this.miroirFile = payload.miroirFile || path.resolve(this.path, "../../config/miroir-etat.json");
+		this.majFile = path.resolve(this.path, "../../config/mm-update-etat.json");
+		this.version = this.lireVersion();
 		// Une page qui (re)démarre reçoit tout de suite l'état courant.
 		this.lire(true);
 		if (!this.timer) this.timer = setInterval(() => this.lire(false), 1000);
+	},
+
+	// Version de MMS (fichier VERSION à la racine du dépôt), lue une fois : elle ne change qu'au redémarrage.
+	lireVersion () {
+		try {
+			const v = fs.readFileSync(path.resolve(this.path, "../../VERSION"), "utf8").trim();
+			return (/^\d+\.\d+\.\d+(-rc\.\d+)?$/).test(v) ? v : null;
+		} catch {
+			return null;
+		}
+	},
+
+	// Mise à jour du logiciel en cours (mm-update.sh) : version visée, pour l'écran « Mise à jour du miroir ».
+	majDe (brut) {
+		if (!brut || brut.status !== "en_cours" || typeof brut.target !== "string") return null;
+		return (/^v\d+\.\d+\.\d+(-rc\.\d+)?$/).test(brut.target) ? { target: brut.target } : null;
 	},
 
 	lireJson (fichier) {
@@ -83,7 +104,8 @@ module.exports = NodeHelper.create({
 		const miroir = this.miroirDe(this.lireJson(this.miroirFile));
 		const qrActivation = miroir && !miroir.claimed ? this.qrDe(miroir.activationUrl) : null;
 		const qrConfig = miroir && miroir.claimed && !miroir.configured ? this.qrDe(miroir.configUrl) : null;
-		const message = { etat, qr, miroir, qrActivation, qrConfig };
+		const maj = this.majDe(this.lireJson(this.majFile));
+		const message = { etat, qr, miroir, qrActivation, qrConfig, version: this.version, maj };
 		const cle = JSON.stringify(message);
 		if (forcer || cle !== this.dernier) {
 			this.dernier = cle;
