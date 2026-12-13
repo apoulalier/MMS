@@ -36,8 +36,9 @@ const entry = {
     loadingText: "Chargement…",
     updatingText: "Mise à jour de la configuration",
     subText: "Votre miroir revient dans un instant",
-    reloadDelay: 3000, // ms entre le retour du serveur et le rechargement
-    fadeDuration: 1500, // ms
+    reloadDelay: 300, // ms entre le retour du serveur et le rechargement
+    reconnectDelayMax: 500, // ms max entre deux tentatives de reconnexion pendant un redémarrage
+    fadeDuration: 800, // ms
     premiereConfig: false // true seulement dans config/premiere-config.js
   }
 };
