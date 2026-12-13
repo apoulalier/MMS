@@ -2,6 +2,12 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.1.0
+
+- Préproduction (serveur Config hors production) : version en blanc, en bas à droite, en permanence.
+- « Pas de connexion Internet » en bas à gauche quand le miroir n'a plus Internet (vérifié toutes les 30 s).
+- Police emoji installée par `mm-install.sh` (`fonts-noto-color-emoji`) : plus de carrés à la place des emojis.
+
 ## 1.0.1
 
 - Version plus visible sur l'écran de chargement : sous le texte, en gris clair (elle était en gris foncé tout en bas,

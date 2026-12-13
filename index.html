@@ -65,6 +65,28 @@
         color: #999;
         letter-spacing: 0.1em;
       }
+      /* Hors production : version en bas à droite. Sans Internet : indicateur en bas à gauche (MMM-ConfigSplash). */
+      #mm-version-coin,
+      #mm-internet {
+        position: fixed;
+        bottom: 1.5rem;
+        z-index: 9000;
+        font-family: Roboto, sans-serif;
+        font-size: 0.9rem;
+        color: #fff;
+        letter-spacing: 0.05em;
+        pointer-events: none;
+      }
+      #mm-version-coin {
+        right: 1.5rem;
+      }
+      #mm-internet {
+        left: 1.5rem;
+        color: #f0a868;
+      }
+      #mm-internet .fa {
+        margin-right: 0.3em;
+      }
       #mm-splash .mm-splash-version:empty {
         display: none;
       }
