@@ -13,7 +13,8 @@
 #
 # Compte rendu : config/mm-update-etat.json (lu par getconfigmm.sh, qui le transmet à Config, et par l'écran du
 # miroir, module MMM-ConfigSplash). Statuts : en_cours, ok, echec (rien n'a changé), rollback (version d'avant
-# remise), echec_rollback (la version d'avant n'a pas redémarré non plus : à regarder sur place).
+# remise), echec_rollback (la version d'avant n'a pas redémarré non plus : à regarder sur place), attente (pas
+# d'Internet : rien n'a changé, getconfigmm.sh réessaiera plus tard).
 set -uo pipefail
 
 TAG="${1:-}"
@@ -22,6 +23,9 @@ MM_DIR="${MM_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 ETAT_FILE="$MM_DIR/config/mm-update-etat.json"
 LOCK_FILE="${MM_UPDATE_LOCK:-/tmp/mm-update.lock}"
 HEALTH_TIMEOUT="${MM_HEALTH_TIMEOUT:-180}"
+FETCH_TIMEOUT="${MM_FETCH_TIMEOUT:-120}"     # secondes pour récupérer la version (git)
+INSTALL_TIMEOUT="${MM_INSTALL_TIMEOUT:-1200}" # secondes pour mm-install.sh (npm), puis retour à la version d'avant
+NPM_REGISTRY="${MM_NPM_REGISTRY:-https://registry.npmjs.org/}"
 
 if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
   echo "Version invalide : « $TAG » (attendu : v1.2.0 ou v1.2.0-rc.1)" >&2
@@ -66,9 +70,19 @@ if ! git diff --quiet HEAD --; then
 fi
 
 PREV="$(git rev-parse HEAD)"
-if ! git fetch -q --force origin "+refs/tags/$TAG:refs/tags/$TAG"; then
-  ecrire_etat echec "Version $TAG introuvable ou dépôt injoignable : rien n'a changé"
-  exit 1
+# Sans Internet (Config peut rester joignable sur le réseau local), on ne touche à rien : statut « attente »,
+# getconfigmm.sh réessaiera. Jamais d'attente sans fin : chaque téléchargement a un délai maximum.
+if ! timeout "$FETCH_TIMEOUT" git fetch -q --force origin "+refs/tags/$TAG:refs/tags/$TAG"; then
+  if timeout 20 git ls-remote -q origin HEAD > /dev/null 2>&1; then
+    ecrire_etat echec "Version $TAG introuvable sur le dépôt : rien n'a changé"
+    exit 1
+  fi
+  ecrire_etat attente "Pas d'Internet (dépôt injoignable) : rien n'a changé, nouvel essai plus tard"
+  exit 4
+fi
+if ! timeout 20 curl -fsS -o /dev/null "$NPM_REGISTRY"; then
+  ecrire_etat attente "Pas d'Internet (npm injoignable) : rien n'a changé, nouvel essai plus tard"
+  exit 4
 fi
 NEW="$(git rev-parse "refs/tags/$TAG^{commit}")"
 if [ "$NEW" = "$PREV" ]; then
@@ -115,7 +129,7 @@ en_bonne_sante() {
 
 # Met le dépôt sur un commit et installe ses dépendances (mm-install.sh de ce commit).
 appliquer() {
-  git checkout -q --detach "$1" && ./mm-install.sh
+  git checkout -q --detach "$1" && timeout "$INSTALL_TIMEOUT" ./mm-install.sh
 }
 
 ecrire_etat en_cours "Passage de $FROM à $TAG"
