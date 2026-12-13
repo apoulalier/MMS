@@ -23,6 +23,11 @@
  *   Pendant une mise à jour du logiciel (mm-update.sh, demandée depuis Config), l'écran dit
  *   « Mise à jour du miroir » au lieu de « Mise à jour de la configuration ».
  *
+ * - Hors production (serveur Config de préproduction ou de développement) : la version reste affichée
+ *   en blanc, en bas à droite.
+ * - Sans connexion Internet (vérifiée côté serveur toutes les 30 s) : « Pas de connexion Internet »
+ *   en bas à gauche, jusqu'au retour de la connexion.
+ *
  * Ce module n'a pas de position : il ne prend aucune place à l'écran.
  */
 Module.register("MMM-ConfigSplash", {
@@ -78,6 +83,8 @@ Module.register("MMM-ConfigSplash", {
 		if (notification !== "MIROIR_ETAT" || this.serverLost) return;
 		this.majLogiciel = payload.maj || null;
 		this.afficherVersion(payload.version);
+		this.afficherVersionCoin(payload.version, payload.miroir);
+		this.afficherInternet(payload.internet !== false);
 		const etat = payload.etat;
 		const miroir = payload.miroir;
 		// Étape 1 : la connexion au réseau passe avant tout le reste.
@@ -124,6 +131,38 @@ Module.register("MMM-ConfigSplash", {
 			sessionStorage.setItem("mmVersion", version);
 		} catch {
 			// rien : la version s'affichera au prochain état reçu
+		}
+	},
+
+	// Hors production : version en permanence en bas à droite (repère pour les tests en préproduction).
+	afficherVersionCoin (version, miroir) {
+		const visible = typeof version === "string" && miroir && miroir.environment && miroir.environment !== "production";
+		let el = document.getElementById("mm-version-coin");
+		if (!visible) {
+			if (el) el.remove();
+			return;
+		}
+		if (!el) {
+			el = document.createElement("div");
+			el.id = "mm-version-coin";
+			document.body.appendChild(el);
+		}
+		el.textContent = `v${version}${miroir.environment === "preprod" ? " · préprod" : " · dev"}`;
+	},
+
+	// « Pas de connexion Internet » en bas à gauche, seulement quand la connexion manque.
+	afficherInternet (connecte) {
+		let el = document.getElementById("mm-internet");
+		if (connecte) {
+			if (el) el.remove();
+			return;
+		}
+		if (!el) {
+			el = document.createElement("div");
+			el.id = "mm-internet";
+			el.innerHTML = "<span class=\"fa fa-wifi\" aria-hidden=\"true\"></span> ";
+			el.appendChild(document.createTextNode("Pas de connexion Internet"));
+			document.body.appendChild(el);
 		}
 	},
 

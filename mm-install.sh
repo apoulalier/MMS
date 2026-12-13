@@ -50,6 +50,16 @@ migrate_module() {
 }
 migrate_module MMM-NextcloudPhotos2 MMM-Photos
 
+# Police emoji (titres d'agenda, tâches…) : sans elle, les emojis s'affichent en carrés. Sur le Pi seulement
+# (apt et sudo sans mot de passe) ; un échec n'empêche pas l'installation. L'affichage la prend au redémarrage.
+if command -v fc-list > /dev/null && ! fc-list | grep -qi "Noto Color Emoji" \
+  && command -v apt-get > /dev/null && sudo -n true 2> /dev/null; then
+  echo "== Police emoji (fonts-noto-color-emoji)"
+  sudo -n apt-get install -y -q fonts-noto-color-emoji \
+    || { sudo -n apt-get update -q && sudo -n apt-get install -y -q fonts-noto-color-emoji; } \
+    || echo "== Police emoji non installée (réessayée à la prochaine installation)"
+fi
+
 NPM_FLAGS=(--no-audit --no-fund --no-update-notifier --omit=dev)
 
 install_deps() {

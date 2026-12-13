@@ -7,7 +7,10 @@
  *   enregistré, le miroir tourne sur « Ma première config »).
  *
  * - config/mm-update-etat.json, écrit par mm-update.sh : mise à jour du logiciel en cours ;
- * - VERSION, à la racine du dépôt : version de MMS, affichée en petit sur l'écran de chargement.
+ * - VERSION, à la racine du dépôt : version de MMS, affichée en petit sur l'écran de chargement (et en bas à
+ *   droite, en permanence, quand le serveur Config n'est pas celui de production) ;
+ * - connexion Internet : vérifiée toutes les 30 s (NetworkManager, sinon une résolution DNS), pour l'indicateur
+ *   « Pas de connexion Internet ».
  *
  * Sans ces fichiers (miroir sans wifi-setup.sh, ancien serveur...), rien ne change : l'écran se
  * comporte comme avant.
@@ -15,6 +18,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
+const dns = require("node:dns");
 const NodeHelper = require("node_helper");
 
 module.exports = NodeHelper.create({
@@ -22,6 +26,21 @@ module.exports = NodeHelper.create({
 		this.timer = null;
 		this.dernier = "";
 		this.qrCache = new Map(); // adresse -> SVG en base64 (null pendant la création)
+		this.internet = true; // supposée présente tant qu'aucune vérification n'a échoué
+		this.echecsInternet = 0;
+	},
+
+	// Connexion Internet : NetworkManager (« full » = Internet joignable) ; sans nmcli, une résolution DNS.
+	// Hors ligne seulement après 2 échecs de suite (1 minute), pour ne pas clignoter sur une coupure brève.
+	verifierInternet () {
+		const resultat = (ok) => {
+			this.echecsInternet = ok ? 0 : this.echecsInternet + 1;
+			this.internet = ok || this.echecsInternet < 2;
+		};
+		execFile("nmcli", ["-t", "networking", "connectivity", "check"], { timeout: 15000 }, (err, sortie) => {
+			if (!err) return resultat(String(sortie).trim() === "full");
+			dns.resolve("deb.debian.org", (errDns) => resultat(!errDns));
+		});
 	},
 
 	socketNotificationReceived (notification, payload) {
@@ -34,6 +53,10 @@ module.exports = NodeHelper.create({
 		// Une page qui (re)démarre reçoit tout de suite l'état courant.
 		this.lire(true);
 		if (!this.timer) this.timer = setInterval(() => this.lire(false), 1000);
+		if (!this.timerInternet) {
+			this.verifierInternet();
+			this.timerInternet = setInterval(() => this.verifierInternet(), 30000);
+		}
 	},
 
 	// Version de MMS (fichier VERSION à la racine du dépôt), lue une fois : elle ne change qu'au redémarrage.
@@ -85,7 +108,8 @@ module.exports = NodeHelper.create({
 			configured: brut.configured !== false,
 			serial: texte(brut.serial),
 			activationUrl: texte(brut.activationUrl),
-			configUrl: texte(brut.configUrl)
+			configUrl: texte(brut.configUrl),
+			environment: ["dev", "preprod", "production"].includes(brut.environment) ? brut.environment : null
 		};
 	},
 
@@ -105,7 +129,7 @@ module.exports = NodeHelper.create({
 		const qrActivation = miroir && !miroir.claimed ? this.qrDe(miroir.activationUrl) : null;
 		const qrConfig = miroir && miroir.claimed && !miroir.configured ? this.qrDe(miroir.configUrl) : null;
 		const maj = this.majDe(this.lireJson(this.majFile));
-		const message = { etat, qr, miroir, qrActivation, qrConfig, version: this.version, maj };
+		const message = { etat, qr, miroir, qrActivation, qrConfig, version: this.version, maj, internet: this.internet };
 		const cle = JSON.stringify(message);
 		if (forcer || cle !== this.dernier) {
 			this.dernier = cle;
