@@ -22,5 +22,6 @@ Même règle pour MMS, Config et MM : [versionnage sémantique](https://semver.o
 - La version est augmentée dans la PR vers `develop` qui apporte le changement (ou au moment de passer en préproduction).
 - Fusion `develop` → `preprod` : tag `vX.Y.Z-rc.N` sur le commit de fusion de `preprod` (`rc.1`, puis `rc.2` après une correction…).
 - Fusion `preprod` → `main` : tag `vX.Y.Z` sur le commit de fusion de `main`, et une ligne dans `VERSIONS.md`.
+- Les tags sont posés **automatiquement** à chaque fusion sur `preprod` et `main` (`.github/workflows/tag-version.yml`), d'après `VERSION`. Si la version n'a pas été augmentée et que `vX.Y.Z` est déjà publiée, l'action échoue (onglet Actions) au lieu de poser un mauvais tag.
 - Les miroirs ne prennent que des versions taguées (MMS) : la version de MagicMirror d'origine (`package.json`,
   2.34.0) est autre chose, c'est la base reprise de MagicMirrorOrg.
