@@ -17,6 +17,11 @@
  * (L'ancienne version utilisait googleapis 36, dont agent-base 4 remplaçait https.request pour tout le serveur
  * MagicMirror et cassait les appels de la bibliothèque Google récente de MMM-GoogleTasksTiny.)
  *
+ * Plusieurs comptes Google par miroir (Config >= 1.13.0) : GET {apiUrl}/api/google-link/{deviceId}/access-tokens donne
+ * un accès par compte. Anniversaires : ceux de chaque compte qui les a autorisés, doublons fusionnés (même nom, même
+ * jour). Agendas : « g<compte>:<identifiant d'agenda> » (option agendas[].id, écrite par Config) ; une valeur sans
+ * préfixe désigne un agenda du compte principal. Config plus ancienne : repli sur access-token (un seul compte).
+ *
  * Option googleLink ("{GOOGLE-LINK}", Config >= 1.11.0) : sans « birthdays », aucun appel ; une autorisation change la
  * configuration, ce qui redémarre le miroir.
  *
@@ -179,6 +184,29 @@ function extractBirthdays(connections) {
   return out;
 }
 
+/**
+ * Anniversaires de plusieurs comptes Google → une seule liste : un même contact (même nom, à la casse et aux accents
+ * près, même jour) n'apparaît qu'une fois ; on garde celui qui connaît l'année de naissance.
+ */
+function mergeBirthdays(lists) {
+  const byKey = new Map();
+  const norm = (name) => String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  for (const list of lists) {
+    for (const b of list || []) {
+      const key = `${norm(b.name)}|${b.month}|${b.day}`;
+      const known = byKey.get(key);
+      if (!known || (!known.year && b.year)) byKey.set(key, b);
+    }
+  }
+  return [...byKey.values()];
+}
+
+/** Agenda choisi : { ref: compte ou null (principal), id } d'après la valeur écrite par Config */
+function parseAgendaId(value) {
+  const match = /^g(\d+):(.+)$/.exec(String(value || ""));
+  return match ? { ref: Number(match[1]), id: match[2] } : { ref: null, id: String(value || "") };
+}
+
 module.exports = NodeHelper.create({
   start: function () {
     this.config = null;
@@ -187,7 +215,7 @@ module.exports = NodeHelper.create({
     this.calendarHash = this.hashOf(this.calendar);
     this.agendaFeeds = new Map();   // index -> { text, hash }
     this.deviceSession = null;
-    this.access = null;
+    this.accounts = null;   // Map(compte → accès Google d'une heure), en mémoire seulement
     this.timer = null;
     this.agendaTimer = null;
 
@@ -292,26 +320,64 @@ module.exports = NodeHelper.create({
     return body.token;
   },
 
-  fetchAccess: async function (force) {
-    if (!force && this.access && this.access.expiresAt - Date.now() > ACCESS_MARGIN_MS) return this.access;
+  /** GET d'une route de Config avec la session du dispositif (reconnexion une fois si elle est refusée sans code) */
+  getFromConfig: async function (route) {
     const { apiUrl, deviceId } = this.settings();
-    const url = `${apiUrl}/api/google-link/${encodeURIComponent(deviceId)}/access-token`;
+    const url = `${apiUrl}/api/google-link/${encodeURIComponent(deviceId)}/${route}`;
     let res = await this.http(url, { headers: { Authorization: `Bearer ${await this.loginDevice(false)}` } });
     let body = await res.json().catch(() => ({}));
     if ((res.status === 401 || res.status === 403) && !body.code) {
       res = await this.http(url, { headers: { Authorization: `Bearer ${await this.loginDevice(true)}` } });
       body = await res.json().catch(() => ({}));
     }
-    if (res.ok && body.access_token) {
-      this.access = {
-        token: body.access_token,
-        expiresAt: Number(body.expires_at) || Date.now() + 55 * 60 * 1000,
-        services: Array.isArray(body.services) ? body.services : []
-      };
-      return this.access;
+    return { res, body };
+  },
+
+  /** Accès de tous les comptes du miroir : Map(compte → { primary, services, token, expiresAt, error }) */
+  fetchAccounts: async function (force) {
+    const valid = this.accounts && [...this.accounts.values()].every((a) => a.error || a.expiresAt - Date.now() > ACCESS_MARGIN_MS);
+    if (!force && valid && this.accounts.size) return this.accounts;
+    let { res, body } = await this.getFromConfig("access-tokens");
+    let accounts = null;
+    if (res.ok && Array.isArray(body.accounts)) {
+      accounts = body.accounts;
+    } else if (res.status === 404 && !body.code) {
+      // Config < 1.13.0 : un seul compte
+      ({ res, body } = await this.getFromConfig("access-token"));
+      if (res.ok && body.access_token) accounts = [{ account: 0, primary: true, services: body.services || [], access_token: body.access_token, expires_at: body.expires_at }];
     }
-    this.access = null;
-    throw new AccessError(body.code || `http_${res.status}`, body.error || `HTTP ${res.status}`);
+    if (!accounts) {
+      this.accounts = null;
+      throw new AccessError(body.code || `http_${res.status}`, body.error || `HTTP ${res.status}`);
+    }
+    this.accounts = new Map();
+    for (const a of accounts) {
+      this.accounts.set(Number(a.account), {
+        account: Number(a.account), primary: !!a.primary, services: Array.isArray(a.services) ? a.services : [],
+        token: a.access_token || null, error: a.error || null, expiresAt: Number(a.expires_at) || Date.now() + 55 * 60 * 1000
+      });
+    }
+    return this.accounts;
+  },
+
+  /** Compte désigné (null : principal), avec le service demandé ; lève une AccessError sinon */
+  accountFor: function (ref, service) {
+    const list = this.accounts ? [...this.accounts.values()] : [];
+    const account = ref === null ? list.find((a) => a.primary) : list.find((a) => a.account === ref);
+    if (account && account.error) throw new AccessError("account_unavailable", `compte Google momentanément indisponible (${account.error})`);
+    if (!account || !account.services.includes(service)) throw new AccessError("account_missing", "compte Google absent ou sans cet accès");
+    return account;
+  },
+
+  /** Appel Google authentifié pour un compte ; accès refusé plus tôt que prévu : nouveaux accès, un seul nouvel essai */
+  googleGet: async function (url, ref, service, retried) {
+    const account = this.accountFor(ref, service);
+    const res = await this.http(url, { headers: { Authorization: `Bearer ${account.token}` } });
+    if (res.status === 401 && !retried) {
+      await this.fetchAccounts(true);
+      return this.googleGet(url, ref, service, true);
+    }
+    return res;
   },
 
   /** Option googleLink (voir MMM-GoogleTasksTiny) : services autorisés, ou null sans l'option (ancienne Config) */
@@ -323,18 +389,13 @@ module.exports = NodeHelper.create({
 
   // ─── Lecture des anniversaires ─────────────────────────────────────
 
-  fetchConnections: async function (retried) {
+  fetchConnections: async function (ref) {
     const connections = [];
     let pageToken = "";
     for (let page = 0; page < MAX_PAGES; page++) {
       const params = new URLSearchParams({ personFields: "names,birthdays", pageSize: String(PAGE_SIZE) });
       if (pageToken) params.set("pageToken", pageToken);
-      const res = await this.http(`${PEOPLE_URL}?${params}`, { headers: { Authorization: `Bearer ${this.access.token}` } });
-      if (res.status === 401 && !retried) {
-        // Accès refusé plus tôt que prévu : nouvel accès et un seul nouvel essai complet
-        await this.fetchAccess(true);
-        return this.fetchConnections(true);
-      }
+      const res = await this.googleGet(`${PEOPLE_URL}?${params}`, ref, "birthdays");
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         const detail = (body.error && (body.error.status || body.error.message)) || "";
@@ -361,15 +422,31 @@ module.exports = NodeHelper.create({
         console.log(`${LOG} accès aux anniversaires pas encore autorisé dans l'Espace de configuration`);
         next = REFRESH_MS;
       } else {
-        const access = await this.fetchAccess(false);
-        if (!access.services.includes("birthdays")) {
+        const accounts = [...(await this.fetchAccounts(false)).values()].filter((a) => a.services.includes("birthdays"));
+        if (!accounts.length) {
           this.setCalendar([]);
           console.log(`${LOG} accès aux anniversaires pas encore autorisé dans l'Espace de configuration`);
           next = WAIT_MS;
         } else {
-          const birthdays = extractBirthdays(await this.fetchConnections(false));
-          this.setCalendar(birthdays);
-          console.log(`${LOG} ${birthdays.length} anniversaire(s) chargé(s)`);
+          const lists = [];
+          let failed = 0;
+          for (const a of accounts) {
+            try {
+              lists.push(extractBirthdays(await this.fetchConnections(a.account)));
+            } catch (err) {
+              // Un compte injoignable n'empêche pas les autres
+              if (!(err instanceof AccessError) || !/^(google_|account_)/.test(String(err.code))) throw err;
+              failed++;
+              console.error(`${LOG} anniversaires d'un compte : ${err.message}`);
+            }
+          }
+          if (failed && !lists.length) throw new AccessError("unavailable", "aucun compte Google lisible");
+          const birthdays = mergeBirthdays(lists);
+          // Un compte en panne : on garde le calendrier précédent plutôt que d'en retirer ses anniversaires
+          if (!failed) this.setCalendar(birthdays);
+          else if (!this.calendar.includes("BEGIN:VEVENT")) this.setCalendar(birthdays);
+          console.log(`${LOG} ${birthdays.length} anniversaire(s) chargé(s) (${accounts.length} compte(s)${failed ? `, ${failed} injoignable(s)` : ""})`);
+          if (failed) next = ERROR_RETRY_MS;
         }
       }
     } catch (err) {
@@ -383,11 +460,11 @@ module.exports = NodeHelper.create({
   /** Agendas choisis dans Config : [{ index, id }] */
   agendaList: function () {
     return (Array.isArray(this.config.agendas) ? this.config.agendas : [])
-      .map((a) => ({ index: Number(a && a.index), id: String((a && a.id) || "").trim() }))
+      .map((a) => ({ index: Number(a && a.index), ...parseAgendaId(String((a && a.id) || "").trim()) }))
       .filter((a) => Number.isInteger(a.index) && a.index > 0 && a.id);
   },
 
-  fetchAgendaEvents: async function (calendarId, retried) {
+  fetchAgendaEvents: async function (agenda) {
     const now = Date.now();
     const items = [];
     let pageToken = "";
@@ -401,11 +478,7 @@ module.exports = NodeHelper.create({
         fields: "items(id,status,summary,start,end),nextPageToken"
       });
       if (pageToken) params.set("pageToken", pageToken);
-      const res = await this.http(`${CALENDAR_API}/${encodeURIComponent(calendarId)}/events?${params}`, { headers: { Authorization: `Bearer ${this.access.token}` } });
-      if (res.status === 401 && !retried) {
-        await this.fetchAccess(true);
-        return this.fetchAgendaEvents(calendarId, true);
-      }
+      const res = await this.googleGet(`${CALENDAR_API}/${encodeURIComponent(agenda.id)}/events?${params}`, agenda.ref, "calendar");
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         const detail = (body.error && (body.error.status || body.error.message)) || "";
@@ -429,21 +502,23 @@ module.exports = NodeHelper.create({
       return;   // aucun appel : une autorisation change la configuration, ce qui redémarre le miroir
     }
     try {
-      const access = await this.fetchAccess(false);
-      if (!access.services.includes("calendar")) {
+      const accounts = [...(await this.fetchAccounts(false)).values()];
+      if (!accounts.some((a) => a.services.includes("calendar"))) {
         console.log(`${LOG} accès aux agendas pas encore autorisé dans l'Espace de configuration`);
         next = WAIT_MS;
       } else {
         let total = 0;
         for (const a of agendas) {
           try {
-            const items = await this.fetchAgendaEvents(a.id, false);
+            const items = await this.fetchAgendaEvents(a);
             this.setAgendaFeed(a.index, buildAgendaCalendar(items, `Agenda ${a.index}`));
             total += items.length;
           } catch (err) {
-            // Un agenda illisible (supprimé, plus partagé) n'empêche pas les autres ; il garde son dernier contenu
-            if (!(err instanceof AccessError) || !String(err.code).startsWith("google_")) throw err;
+            // Un agenda illisible (supprimé, plus partagé, compte déconnecté) n'empêche pas les autres
+            if (!(err instanceof AccessError) || !/^(google_|account_)/.test(String(err.code))) throw err;
             console.error(`${LOG} agenda ${a.index} : ${err.message}`);
+            // Compte déconnecté : l'agenda est vidé ; Google ou compte injoignable : il garde son dernier contenu
+            if (err.code === "account_missing") this.setAgendaFeed(a.index, buildAgendaCalendar([], `Agenda ${a.index}`));
           }
         }
         console.log(`${LOG} ${agendas.length} agenda(s), ${total} événement(s)`);
@@ -478,4 +553,4 @@ module.exports = NodeHelper.create({
 });
 
 // Pour les tests
-module.exports._internals = { buildCalendar, buildAgendaCalendar, extractBirthdays, fold, icalText };
+module.exports._internals = { buildCalendar, buildAgendaCalendar, extractBirthdays, mergeBirthdays, parseAgendaId, fold, icalText };
