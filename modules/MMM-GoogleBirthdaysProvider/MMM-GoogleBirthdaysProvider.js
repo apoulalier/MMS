@@ -10,6 +10,7 @@ Module.register("MMM-GoogleBirthdaysProvider", {
 		show: false,
 		apiUrl: "",
 		deviceId: "",
+		googleLink: undefined, // écrit par Config (>= 1.11.0) : services Google autorisés pour ce miroir
 		// Adresse du calendrier telle qu'elle est déclarée dans le module « calendar » (config_base.js de Config)
 		calendarUrl: "http://localhost:8080/MMM-GoogleBirthdaysProvider"
 	},
@@ -19,7 +20,8 @@ Module.register("MMM-GoogleBirthdaysProvider", {
 		this.sendSocketNotification("SET_CONFIG", {
 			show: this.config.show === true,
 			apiUrl: this.config.apiUrl,
-			deviceId: this.config.deviceId
+			deviceId: this.config.deviceId,
+			googleLink: this.config.googleLink
 		});
 	},
 

@@ -11,6 +11,9 @@
  *
  * Plus de credentials.json ni de token.json : aucun module MMS ne s'en sert plus (anniversaires : MMS 1.3.0).
  *
+ * Option googleLink ("{GOOGLE-LINK}", Config >= 1.11.0) : services autorisés pour ce miroir. Sans « tasks », le module
+ * n'appelle rien : toute connexion ou autorisation change la configuration, ce qui redémarre le miroir.
+ *
  * Réglages lus dans la config du module (config_base.js de Config) : apiUrl ("{API_URL}"), deviceId ("{PHOTOS-DEVICEID}"),
  * à défaut les variables d'environnement API_URL et PI_ID. Le jeton du dispositif n'est JAMAIS dans la config du module
  * (MagicMirror l'envoie au navigateur) : variable d'environnement PI_TOKEN, sinon fichier config/device.token, comme
@@ -29,6 +32,8 @@ const ACCESS_MARGIN_MS = 5 * 60 * 1000;      // accès redemandé 5 min avant so
 const NOT_LINKED_RETRY_MS = 2 * 60 * 1000;   // compte pas encore connecté : on revérifie souvent (affichage rapide après la connexion)
 const ERROR_RETRY_MS = 5 * 60 * 1000;        // serveur ou Google injoignable
 const SUSPENDED_RETRY_MS = 30 * 60 * 1000;   // abonnement suspendu
+const IDLE_MS = 24 * 60 * 60 * 1000;         // Config dit (via googleLink) que les tâches ne sont pas autorisées :
+                                             // rien à demander, une connexion redémarrera le miroir
 const MIN_UPDATE_MS = 5 * 60 * 1000;
 const DEFAULT_UPDATE_MS = 6 * 60 * 60 * 1000;
 const HTTP_TIMEOUT_MS = 15 * 1000;
@@ -141,6 +146,16 @@ module.exports = NodeHelper.create({
     }
   },
 
+  /**
+   * Option googleLink écrite par Config (« tasks birthdays@empreinte », vide sans compte) : services autorisés, ou null
+   * si Config ne la fournit pas (ancienne version : on interroge Config comme avant).
+   */
+  linkedServices: function () {
+    const v = this.config.googleLink;
+    if (typeof v !== "string" || !/^[a-z ]*(@[0-9a-f]+)?$/.test(v)) return null;
+    return v.split("@")[0].split(" ").filter(Boolean);
+  },
+
   // ─── Lecture des tâches ────────────────────────────────────────────
 
   updateDelay: function () {
@@ -151,6 +166,14 @@ module.exports = NodeHelper.create({
   update: async function () {
     clearTimeout(this.timer);
     let next = this.updateDelay();
+    const linked = this.linkedServices();
+    if (linked && !linked.includes("tasks")) {
+      // Pas de compte ou tâches pas autorisées : aucun appel. La connexion change la config, qui redémarre le miroir.
+      this.lastData = null;
+      this.signaler("AUTH_MISSING");
+      this.timer = setTimeout(() => this.update(), IDLE_MS);
+      return;
+    }
     try {
       await this.fetchAccess(false);
       const lists = (this.config.lists || []).filter((l) => l.type === "gTasks");
@@ -192,7 +215,8 @@ module.exports = NodeHelper.create({
       case "not_linked":
         this.lastData = null;
         this.signaler("AUTH_MISSING");
-        return NOT_LINKED_RETRY_MS;
+        // Avec googleLink, une connexion redémarrera le miroir : inutile de redemander souvent
+        return this.linkedServices() ? IDLE_MS : NOT_LINKED_RETRY_MS;
       case "service_inactive":
         this.lastData = null;
         this.signaler("SERVICE_INACTIVE");

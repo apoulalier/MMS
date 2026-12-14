@@ -17,6 +17,9 @@
  * (L'ancienne version utilisait googleapis 36, dont agent-base 4 remplaçait https.request pour tout le serveur
  * MagicMirror et cassait les appels de la bibliothèque Google récente de MMM-GoogleTasksTiny.)
  *
+ * Option googleLink ("{GOOGLE-LINK}", Config >= 1.11.0) : sans « birthdays », aucun appel ; une autorisation change la
+ * configuration, ce qui redémarre le miroir.
+ *
  * Réglages (config_base.js de Config) : show ({birthdays-show}), apiUrl ("{API_URL}"), deviceId ("{PHOTOS-DEVICEID}"),
  * à défaut les variables d'environnement API_URL et PI_ID. Jeton du dispositif : PI_TOKEN, sinon config/device.token.
  */
@@ -228,6 +231,13 @@ module.exports = NodeHelper.create({
     throw new AccessError(body.code || `http_${res.status}`, body.error || `HTTP ${res.status}`);
   },
 
+  /** Option googleLink (voir MMM-GoogleTasksTiny) : services autorisés, ou null sans l'option (ancienne Config) */
+  linkedServices: function () {
+    const v = this.config.googleLink;
+    if (typeof v !== "string" || !/^[a-z ]*(@[0-9a-f]+)?$/.test(v)) return null;
+    return v.split("@")[0].split(" ").filter(Boolean);
+  },
+
   // ─── Lecture des anniversaires ─────────────────────────────────────
 
   fetchConnections: async function (retried) {
@@ -262,6 +272,11 @@ module.exports = NodeHelper.create({
       if (this.config.show !== true) {
         this.setCalendar([]);
         next = WAIT_MS;   // option coupée : rien à demander à Google (une nouvelle config redémarre le serveur)
+      } else if (this.linkedServices() && !this.linkedServices().includes("birthdays")) {
+        // Config dit que les anniversaires ne sont pas autorisés : aucun appel ; une autorisation redémarrera le miroir
+        this.setCalendar([]);
+        console.log(`${LOG} accès aux anniversaires pas encore autorisé dans l'Espace de configuration`);
+        next = REFRESH_MS;
       } else {
         const access = await this.fetchAccess(false);
         if (!access.services.includes("birthdays")) {
@@ -289,7 +304,8 @@ module.exports = NodeHelper.create({
       case "service_inactive":
         // Plus de compte ou abonnement suspendu : on n'affiche plus rien
         this.setCalendar([]);
-        return err.code === "not_linked" ? WAIT_MS : ERROR_RETRY_MS;
+        if (err.code === "not_linked") return this.linkedServices() ? REFRESH_MS : WAIT_MS;
+        return ERROR_RETRY_MS;
       default:
         // Serveur ou Google injoignable : on garde le dernier calendrier
         return ERROR_RETRY_MS;
