@@ -9,6 +9,13 @@
  *      GET  {apiUrl}/api/google-link/{deviceId}/access-token → { access_token, expires_at }
  *  - cet accès sert directement à l'API Google Tasks, il n'est jamais écrit sur la carte SD.
  *
+ * Plusieurs comptes Google par miroir (Config >= 1.13.0, un par personne de la famille) :
+ *      GET  {apiUrl}/api/google-link/{deviceId}/access-tokens → { accounts: [{ account, label, primary, services,
+ *                                                                 access_token, expires_at } | { …, error }] }
+ *    Chaque liste est désignée par « g<compte>:<identifiant de liste Google> » (option name, écrite par Config). Une
+ *    valeur sans ce préfixe (avant Config 1.13.0) est le NOM d'une liste du compte principal. Avec une Config plus
+ *    ancienne (pas de route access-tokens), le module se replie sur access-token (un seul compte).
+ *
  * Plus de credentials.json ni de token.json : aucun module MMS ne s'en sert plus (anniversaires : MMS 1.3.0).
  *
  * Option googleLink ("{GOOGLE-LINK}", Config >= 1.11.0) : services autorisés pour ce miroir. Sans « tasks », le module
@@ -53,10 +60,9 @@ module.exports = NodeHelper.create({
     this.problem = null;        // dernier problème signalé (redit à une page rechargée)
     this.lastData = null;       // dernières tâches envoyées (idem)
     this.deviceSession = null;  // { jwt, expiresAt } : session du dispositif auprès de Config
-    this.access = null;         // { token, expiresAt } : accès Google d'une heure, en mémoire seulement
+    this.accounts = null;       // Map(compte → accès Google d'une heure), en mémoire seulement
+    this.apis = new Map();      // clients Google Tasks, par compte et par accès
     this.timer = null;
-    this.auth = new google.auth.OAuth2();  // sans identifiant ni secret : on lui donne seulement l'accès reçu de Config
-    this.tasksApi = google.tasks({ version: "v1", auth: this.auth });
   },
 
   debug: function (...args) {
@@ -110,40 +116,92 @@ module.exports = NodeHelper.create({
     return body.token;
   },
 
-  // ─── Accès Google d'une heure, demandé à Config ────────────────────
+  // ─── Accès Google d'une heure, demandés à Config (un par compte) ───
 
-  fetchAccess: async function (force) {
-    if (!force && this.access && this.access.expiresAt - Date.now() > ACCESS_MARGIN_MS) return;
+  /** GET d'une route de Config avec la session du dispositif (reconnexion une fois si elle est refusée sans code) */
+  getFromConfig: async function (route) {
     const { apiUrl, deviceId } = this.settings();
-    const url = `${apiUrl}/api/google-link/${encodeURIComponent(deviceId)}/access-token`;
+    const url = `${apiUrl}/api/google-link/${encodeURIComponent(deviceId)}/${route}`;
     let res = await this.http(url, { headers: { Authorization: `Bearer ${await this.loginDevice(false)}` }, cache: "no-store" });
     let body = await res.json().catch(() => ({}));
-    // Session du dispositif expirée ou refusée (réponse sans code) : on se reconnecte une fois
     if ((res.status === 401 || res.status === 403) && !body.code) {
       res = await this.http(url, { headers: { Authorization: `Bearer ${await this.loginDevice(true)}` }, cache: "no-store" });
       body = await res.json().catch(() => ({}));
     }
-    if (res.ok && body.access_token) {
-      this.access = { token: body.access_token, expiresAt: Number(body.expires_at) || Date.now() + 55 * 60 * 1000 };
-      this.auth.setCredentials({ access_token: body.access_token });
-      this.debug("accès Google reçu, valable jusqu'à", new Date(this.access.expiresAt).toISOString());
-      return;
-    }
-    this.access = null;
-    this.auth.setCredentials({});
-    throw new AccessError(body.code || `http_${res.status}`, body.error || `HTTP ${res.status}`);
+    return { res, body };
   },
 
-  // Appel Google ; accès refusé (expiré plus tôt que prévu, compte reconnecté) : nouvel accès et un seul nouvel essai
-  callGoogle: async function (call) {
+  /** Accès de tous les comptes du miroir : this.accounts = Map(compte → { label, primary, services, token, expiresAt, error }) */
+  fetchAccounts: async function (force) {
+    const valid = this.accounts && [...this.accounts.values()].every((a) => a.error || a.expiresAt - Date.now() > ACCESS_MARGIN_MS);
+    if (!force && valid && this.accounts.size) return this.accounts;
+    let { res, body } = await this.getFromConfig("access-tokens");
+    let accounts = null;
+    if (res.ok && Array.isArray(body.accounts)) {
+      accounts = body.accounts;
+    } else if (res.status === 404 && !body.code) {
+      // Config < 1.13.0 : un seul compte
+      ({ res, body } = await this.getFromConfig("access-token"));
+      if (res.ok && body.access_token) accounts = [{ account: 0, label: "", primary: true, services: body.services || [], access_token: body.access_token, expires_at: body.expires_at }];
+    }
+    if (!accounts) {
+      this.accounts = null;
+      throw new AccessError(body.code || `http_${res.status}`, body.error || `HTTP ${res.status}`);
+    }
+    this.accounts = new Map();
+    for (const a of accounts) {
+      this.accounts.set(Number(a.account), {
+        account: Number(a.account), label: String(a.label || ""), primary: !!a.primary,
+        services: Array.isArray(a.services) ? a.services : [],
+        token: a.access_token || null, error: a.error || null,
+        expiresAt: Number(a.expires_at) || Date.now() + 55 * 60 * 1000
+      });
+    }
+    this.apis = new Map();
+    this.debug("comptes Google :", [...this.accounts.values()].map((a) => `${a.account}${a.primary ? "*" : ""}${a.error ? ` (${a.error})` : ""}`).join(", "));
+    return this.accounts;
+  },
+
+  /** Compte désigné (null : compte principal) ; null s'il n'est plus connecté */
+  accountFor: function (ref) {
+    if (!this.accounts) return null;
+    if (ref === null) return [...this.accounts.values()].find((a) => a.primary) || null;
+    return this.accounts.get(ref) || null;
+  },
+
+  /** Client Google Tasks d'un compte (sans identifiant ni secret : seulement l'accès reçu de Config) */
+  tasksApiFor: function (account) {
+    const key = `${account.account}:${account.token}`;
+    if (!this.apis.has(key)) {
+      const auth = new google.auth.OAuth2();
+      auth.setCredentials({ access_token: account.token });
+      this.apis.set(key, google.tasks({ version: "v1", auth }));
+    }
+    return this.apis.get(key);
+  },
+
+  // Appel Google pour un compte ; accès refusé (expiré plus tôt que prévu, compte reconnecté) : nouveaux accès et un
+  // seul nouvel essai
+  callGoogle: async function (ref, call) {
+    const account = this.accountFor(ref);
+    if (account && account.error) throw new AccessError("account_unavailable", `compte Google momentanément indisponible (${account.error})`);
+    if (!account || !account.services.includes("tasks")) throw new AccessError("account_missing", "compte Google absent ou sans accès aux tâches");
     try {
-      return await call();
+      return await call(this.tasksApiFor(account));
     } catch (err) {
       const status = err.code || (err.response && err.response.status);
       if (Number(status) !== 401) throw err;
-      await this.fetchAccess(true);
-      return call();
+      await this.fetchAccounts(true);
+      const again = this.accountFor(ref);
+      if (!again || again.error) throw new AccessError("account_missing", "compte Google déconnecté");
+      return call(this.tasksApiFor(again));
     }
+  },
+
+  /** Liste demandée : { ref: compte ou null (principal), id ou title } d'après l'option name écrite par Config */
+  parseList: function (name) {
+    const match = /^g(\d+):(.+)$/.exec(String(name || ""));
+    return match ? { ref: Number(match[1]), id: match[2] } : { ref: null, title: String(name || "") };
   },
 
   /**
@@ -175,28 +233,43 @@ module.exports = NodeHelper.create({
       return;
     }
     try {
-      await this.fetchAccess(false);
+      await this.fetchAccounts(false);
       const lists = (this.config.lists || []).filter((l) => l.type === "gTasks");
-      const response = await this.callGoogle(() => this.tasksApi.tasklists.list({ maxResults: 100 }));
-      const idByTitle = {};
-      (response.data.items || []).forEach((tl) => { idByTitle[tl.title] = tl.id; });
-      this.debug("listes Google :", Object.keys(idByTitle).join(", "));
+      const titles = new Map();   // compte → { titre: id } (anciennes valeurs, désignées par leur nom)
 
       const infos = {};
       for (const l of lists) {
-        const id = idByTitle[l.name];
-        if (!id) {
-          console.warn(`${LOG} liste « ${l.name} » introuvable dans le compte Google connecté`);
-          infos[l.id] = [];
-          continue;
+        const wanted = this.parseList(l.name);
+        try {
+          let id = wanted.id;
+          if (!id) {
+            if (!titles.has(wanted.ref)) {
+              const response = await this.callGoogle(wanted.ref, (api) => api.tasklists.list({ maxResults: 100 }));
+              const byTitle = {};
+              (response.data.items || []).forEach((tl) => { byTitle[tl.title] = tl.id; });
+              titles.set(wanted.ref, byTitle);
+            }
+            id = titles.get(wanted.ref)[wanted.title];
+          }
+          if (!id) {
+            console.warn(`${LOG} liste « ${wanted.title} » introuvable dans le compte Google principal`);
+            infos[l.id] = [];
+            continue;
+          }
+          const res = await this.callGoogle(wanted.ref, (api) => api.tasks.list({
+            tasklist: id,
+            maxResults: 10,
+            showCompleted: false,  // exclut les tâches terminées
+            showHidden: false      // exclut les tâches masquées (terminées puis cachées)
+          }));
+          infos[l.id] = res.data.items || [];
+        } catch (err) {
+          // Une liste d'un compte déconnecté ou supprimée n'empêche pas les autres
+          const status = Number(err.code || (err.response && err.response.status));
+          if (!(err instanceof AccessError && /^account_/.test(err.code)) && status !== 404) throw err;
+          console.warn(`${LOG} liste ${wanted.id ? `du compte ${wanted.ref}` : `« ${wanted.title} »`} indisponible : ${err.message}`);
+          infos[l.id] = this.lastData && this.lastData[l.id] && err.code !== "account_missing" ? this.lastData[l.id] : [];
         }
-        const res = await this.callGoogle(() => this.tasksApi.tasks.list({
-          tasklist: id,
-          maxResults: 10,
-          showCompleted: false,  // exclut les tâches terminées
-          showHidden: false      // exclut les tâches masquées (terminées puis cachées)
-        }));
-        infos[l.id] = res.data.items || [];
       }
       this.problem = null;
       this.lastData = infos;
