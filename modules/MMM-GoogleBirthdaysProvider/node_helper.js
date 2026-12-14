@@ -17,7 +17,7 @@
  * (L'ancienne version utilisait googleapis 36, dont agent-base 4 remplaçait https.request pour tout le serveur
  * MagicMirror et cassait les appels de la bibliothèque Google récente de MMM-GoogleTasksTiny.)
  *
- * Plusieurs comptes Google par miroir (Config >= 1.13.0) : GET {apiUrl}/api/google-link/{deviceId}/access-tokens donne
+ * Plusieurs comptes Google par miroir (Config >= 1.14.0) : GET {apiUrl}/api/google-link/{deviceId}/access-tokens donne
  * un accès par compte. Anniversaires : ceux de chaque compte qui les a autorisés, doublons fusionnés (même nom, même
  * jour). Agendas : « g<compte>:<identifiant d'agenda> » (option agendas[].id, écrite par Config) ; une valeur sans
  * préfixe désigne un agenda du compte principal. Config plus ancienne : repli sur access-token (un seul compte).
@@ -342,7 +342,7 @@ module.exports = NodeHelper.create({
     if (res.ok && Array.isArray(body.accounts)) {
       accounts = body.accounts;
     } else if (res.status === 404 && !body.code) {
-      // Config < 1.13.0 : un seul compte
+      // Config < 1.14.0 : un seul compte
       ({ res, body } = await this.getFromConfig("access-token"));
       if (res.ok && body.access_token) accounts = [{ account: 0, primary: true, services: body.services || [], access_token: body.access_token, expires_at: body.expires_at }];
     }
