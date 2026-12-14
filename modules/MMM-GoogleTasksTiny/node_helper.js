@@ -9,7 +9,7 @@
  *      GET  {apiUrl}/api/google-link/{deviceId}/access-token → { access_token, expires_at }
  *  - cet accès sert directement à l'API Google Tasks, il n'est jamais écrit sur la carte SD.
  *
- * Plus de credentials.json ni de token.json pour ce module (l'agenda et les anniversaires s'en servent encore).
+ * Plus de credentials.json ni de token.json : aucun module MMS ne s'en sert plus (anniversaires : MMS 1.3.0).
  *
  * Réglages lus dans la config du module (config_base.js de Config) : apiUrl ("{API_URL}"), deviceId ("{PHOTOS-DEVICEID}"),
  * à défaut les variables d'environnement API_URL et PI_ID. Le jeton du dispositif n'est JAMAIS dans la config du module
