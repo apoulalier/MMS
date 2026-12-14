@@ -34,7 +34,7 @@ const ERROR_RETRY_MS = 5 * 60 * 1000;        // serveur ou Google injoignable
 const SUSPENDED_RETRY_MS = 30 * 60 * 1000;   // abonnement suspendu
 const IDLE_MS = 24 * 60 * 60 * 1000;         // Config dit (via googleLink) que les tâches ne sont pas autorisées :
                                              // rien à demander, une connexion redémarrera le miroir
-const MIN_UPDATE_MS = 5 * 60 * 1000;
+const MIN_UPDATE_MS = 15 * 60 * 1000;      // au plus une lecture Google tous les quarts d'heure
 const DEFAULT_UPDATE_MS = 6 * 60 * 60 * 1000;
 const HTTP_TIMEOUT_MS = 15 * 1000;
 const LOG = "[MMM-GoogleTasksTiny]";
