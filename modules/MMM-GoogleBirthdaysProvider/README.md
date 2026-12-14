@@ -1,6 +1,7 @@
 # MMM-GoogleBirthdaysProvider (version Symira)
 
-Ajoute au planning (module `calendar`) les anniversaires des contacts Google du propriétaire du miroir.
+Ajoute au planning (module `calendar`) les anniversaires des contacts Google du propriétaire du miroir, avec l'âge
+(« Élie - 8 ») quand l'année de naissance est connue, et les agendas Google choisis dans Config.
 
 Réécrit à partir de [PalatinCoder/MMM-GoogleBirthdaysProvider](https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider)
 (licence MIT, voir `LICENSE.md`).
@@ -17,12 +18,22 @@ Réécrit à partir de [PalatinCoder/MMM-GoogleBirthdaysProvider](https://github
 - Il sert le calendrier iCal à `http://localhost:8080/MMM-GoogleBirthdaysProvider`, **au miroir lui-même seulement**
   (refusé depuis le réseau local). Le calendrier est vide tant que l'option est coupée ou l'accès pas autorisé.
 
+## Agendas Google
+
+- Le propriétaire autorise l'accès aux agendas (section « Calendriers ») et les choisit dans le tableau « Agendas
+  Google ». Config écrit `agendas: [{ index, id }]` dans la configuration du module et ajoute au planning un
+  calendrier `http://localhost:8080/MMM-GoogleBirthdaysProvider/agenda/<index>` par agenda.
+- Le module lit chaque agenda toutes les 15 minutes (API Google Calendar, d'hier à 90 jours, occurrences dépliées par
+  Google), ne reprend que le titre et les horaires, et sert chaque calendrier au miroir lui-même seulement. Quand un
+  agenda change, il demande au planning de le relire aussitôt.
+
 ## Configuration (écrite par `config_base.js` de Config)
 
 ```js
 {
   module: "MMM-GoogleBirthdaysProvider",
-  config: { show: true, apiUrl: "https://config.exemple.fr", deviceId: "12" }
+  config: { show: true, apiUrl: "https://config.exemple.fr", deviceId: "12", googleLink: "tasks calendar birthdays@1a2b3c4d",
+            agendas: [{ index: 1, id: "famille@group.calendar.google.com" }] }
 }
 ```
 

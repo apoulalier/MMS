@@ -34,6 +34,9 @@ const MAX_PAGES = 20;                         // 20 000 contacts au plus
 // Nombre d'appels volontairement bas : Google une fois par jour, Config au même rythme (un enregistrement de la
 // configuration redémarre le serveur, donc relit tout de suite).
 const REFRESH_MS = 24 * 60 * 60 * 1000;       // les anniversaires changent rarement
+const AGENDA_REFRESH_MS = 15 * 60 * 1000;     // agendas Google
+const AGENDA_DAYS = 90;                       // événements lus : d'hier à 90 jours
+const CALENDAR_API = "https://www.googleapis.com/calendar/v3/calendars";
 const WAIT_MS = 30 * 60 * 1000;               // pas encore autorisé : on revérifie auprès de Config (pas de Google)
 const ERROR_RETRY_MS = 30 * 60 * 1000;        // serveur ou Google injoignable
 const ACCESS_MARGIN_MS = 5 * 60 * 1000;
@@ -71,34 +74,91 @@ function fold(line) {
 
 const pad = (n, w = 2) => String(n).padStart(w, "0");
 
-/**
- * Anniversaires → calendrier iCal. Un événement d'une journée qui revient chaque année ; sans année connue, il part de
- * 2000 (année bissextile : un 29 février reste valable).
- */
-function buildCalendar(birthdays, now = new Date()) {
-  const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+const utcStamp = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/** Enveloppe VCALENDAR autour de lignes d'événements */
+function wrapCalendar(name, eventLines) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Symira//MMM-GoogleBirthdaysProvider//FR",
     "CALSCALE:GREGORIAN",
-    "X-WR-CALNAME:Anniversaires"
+    `X-WR-CALNAME:${icalText(name)}`,
+    ...eventLines,
+    "END:VCALENDAR"
   ];
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
+/**
+ * Anniversaires → calendrier iCal, événements d'une journée.
+ *  - année de naissance connue : un événement pour cette année et un pour l'an prochain, avec l'âge (« Élie - 8 ») ;
+ *    le calendrier est refait chaque jour, l'âge reste donc juste. Un 29 février tombe le 28 les années non bissextiles ;
+ *  - année inconnue : un seul événement répété chaque année (à partir de 2000, année bissextile), sans âge.
+ */
+function buildCalendar(birthdays, now = new Date()) {
+  const stamp = utcStamp(now);
+  const events = [];
+  const vevent = (uid, date, summary, rrule) => events.push(
+    "BEGIN:VEVENT",
+    `UID:${uid}@symira-anniversaires`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${date}`,
+    ...(rrule ? ["RRULE:FREQ=YEARLY"] : []),
+    `SUMMARY:${icalText(summary)}`,
+    "TRANSP:TRANSPARENT",
+    "END:VEVENT"
+  );
+  const thisYear = now.getFullYear();
   for (const b of birthdays) {
-    const date = `${pad(b.year || 2000, 4)}${pad(b.month)}${pad(b.day)}`;
-    lines.push(
+    if (!b.year) {
+      vevent(b.uid, `2000${pad(b.month)}${pad(b.day)}`, b.name, true);
+      continue;
+    }
+    for (const year of [thisYear, thisYear + 1]) {
+      const age = year - b.year;
+      if (age < 0) continue;
+      const day = b.month === 2 && b.day === 29 && !isLeap(year) ? 28 : b.day;
+      vevent(`${b.uid}-${year}`, `${year}${pad(b.month)}${pad(day)}`, age > 0 ? `${b.name} - ${age}` : b.name, false);
+    }
+  }
+  return wrapCalendar("Anniversaires", events);
+}
+
+/**
+ * Événements d'un agenda Google (API Calendar, occurrences déjà dépliées par Google) → calendrier iCal.
+ * Seuls le titre et les horaires sont repris (ni lieu, ni description, ni participants).
+ */
+function buildAgendaCalendar(items, name, now = new Date()) {
+  const stamp = utcStamp(now);
+  const events = [];
+  const dateOnly = (d) => String(d).replace(/-/g, "");
+  for (const e of items || []) {
+    if (!e || e.status === "cancelled" || !e.start) continue;
+    let start, end;
+    if (e.start.date) {
+      start = `DTSTART;VALUE=DATE:${dateOnly(e.start.date)}`;
+      end = e.end && e.end.date ? `DTEND;VALUE=DATE:${dateOnly(e.end.date)}` : null;
+    } else if (e.start.dateTime) {
+      const s0 = new Date(e.start.dateTime);
+      if (Number.isNaN(s0.getTime())) continue;
+      start = `DTSTART:${utcStamp(s0)}`;
+      const e0 = e.end && e.end.dateTime ? new Date(e.end.dateTime) : null;
+      end = e0 && !Number.isNaN(e0.getTime()) ? `DTEND:${utcStamp(e0)}` : null;
+    } else continue;
+    const uid = crypto.createHash("sha256").update(String(e.id || `${e.summary}${start}`)).digest("hex").slice(0, 24);
+    events.push(
       "BEGIN:VEVENT",
-      `UID:${b.uid}@symira-anniversaires`,
+      `UID:${uid}@symira-agendas`,
       `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${date}`,
-      "RRULE:FREQ=YEARLY",
-      `SUMMARY:${icalText(b.name)}`,
-      "TRANSP:TRANSPARENT",
+      start,
+      ...(end ? [end] : []),
+      `SUMMARY:${icalText(e.summary || "Occupé")}`,
       "END:VEVENT"
     );
   }
-  lines.push("END:VCALENDAR");
-  return lines.map(fold).join("\r\n") + "\r\n";
+  return wrapCalendar(name || "Agenda", events);
 }
 
 /** Contacts de l'API People → [{ uid, name, day, month, year? }], contacts sans nom ou sans date ignorés */
@@ -125,17 +185,30 @@ module.exports = NodeHelper.create({
     this.started = false;
     this.calendar = buildCalendar([]);
     this.calendarHash = this.hashOf(this.calendar);
+    this.agendaFeeds = new Map();   // index -> { text, hash }
     this.deviceSession = null;
     this.access = null;
     this.timer = null;
+    this.agendaTimer = null;
 
-    // Calendrier servi au miroir lui-même seulement : les anniversaires ne sont pas lisibles depuis le réseau local
-    this.expressApp.get("/" + this.name, (req, res) => {
-      const remote = req.socket && req.socket.remoteAddress;
-      if (!LOCAL_ADDRESSES.has(remote)) return res.sendStatus(403);
+    // Calendriers servis au miroir lui-même seulement : ni anniversaires ni agendas lisibles depuis le réseau local
+    const serve = (res, text) => {
       res.set("Content-Type", "text/calendar; charset=utf-8");
       res.set("Cache-Control", "no-store");
-      res.send(this.calendar);
+      res.send(text);
+    };
+    const localOnly = (req, res) => {
+      if (LOCAL_ADDRESSES.has(req.socket && req.socket.remoteAddress)) return true;
+      res.sendStatus(403);
+      return false;
+    };
+    this.expressApp.get("/" + this.name, (req, res) => {
+      if (localOnly(req, res)) serve(res, this.calendar);
+    });
+    this.expressApp.get("/" + this.name + "/agenda/:index", (req, res) => {
+      if (!localOnly(req, res)) return;
+      const feed = this.agendaFeeds.get(Number(req.params.index));
+      serve(res, feed ? feed.text : buildAgendaCalendar([], "Agenda"));
     });
     console.log(`${LOG} calendrier prêt (vide tant que la configuration n'est pas reçue)`);
   },
@@ -146,6 +219,7 @@ module.exports = NodeHelper.create({
     this.started = true;
     this.config = payload || {};
     this.timer = setTimeout(() => this.update(), 3000);
+    this.agendaTimer = setTimeout(() => this.updateAgendas(), 4000);
   },
 
   hashOf: function (text) {
@@ -159,7 +233,16 @@ module.exports = NodeHelper.create({
     const hash = this.hashOf(this.calendar);
     if (hash === this.calendarHash) return;
     this.calendarHash = hash;
-    this.sendSocketNotification("CALENDAR_CHANGED");
+    this.sendSocketNotification("CALENDAR_CHANGED", { path: "" });
+  },
+
+  /** Remplace le calendrier d'un agenda ; s'il a changé, le planning le relit (adresse …/agenda/<index>) */
+  setAgendaFeed: function (index, text) {
+    const hash = this.hashOf(text);
+    const old = this.agendaFeeds.get(index);
+    this.agendaFeeds.set(index, { text, hash });
+    if (old ? old.hash === hash : !text.includes("BEGIN:VEVENT")) return;
+    this.sendSocketNotification("CALENDAR_CHANGED", { path: `/agenda/${index}` });
   },
 
   // ─── Réglages et accès Google (même principe que MMM-GoogleTasksTiny) ───
@@ -295,8 +378,89 @@ module.exports = NodeHelper.create({
     this.timer = setTimeout(() => this.update(), next);
   },
 
+  // ─── Lecture des agendas Google (toutes les 15 min) ──────────────────
+
+  /** Agendas choisis dans Config : [{ index, id }] */
+  agendaList: function () {
+    return (Array.isArray(this.config.agendas) ? this.config.agendas : [])
+      .map((a) => ({ index: Number(a && a.index), id: String((a && a.id) || "").trim() }))
+      .filter((a) => Number.isInteger(a.index) && a.index > 0 && a.id);
+  },
+
+  fetchAgendaEvents: async function (calendarId, retried) {
+    const now = Date.now();
+    const items = [];
+    let pageToken = "";
+    for (let page = 0; page < 5; page++) {
+      const params = new URLSearchParams({
+        singleEvents: "true",
+        orderBy: "startTime",
+        timeMin: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+        timeMax: new Date(now + AGENDA_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+        maxResults: "250",
+        fields: "items(id,status,summary,start,end),nextPageToken"
+      });
+      if (pageToken) params.set("pageToken", pageToken);
+      const res = await this.http(`${CALENDAR_API}/${encodeURIComponent(calendarId)}/events?${params}`, { headers: { Authorization: `Bearer ${this.access.token}` } });
+      if (res.status === 401 && !retried) {
+        await this.fetchAccess(true);
+        return this.fetchAgendaEvents(calendarId, true);
+      }
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = (body.error && (body.error.status || body.error.message)) || "";
+        throw new AccessError(`google_${res.status}`, `API Calendar : HTTP ${res.status} ${detail}`.trim());
+      }
+      items.push(...(body.items || []));
+      if (!body.nextPageToken) break;
+      pageToken = body.nextPageToken;
+    }
+    return items;
+  },
+
+  updateAgendas: async function () {
+    clearTimeout(this.agendaTimer);
+    const agendas = this.agendaList();
+    let next = AGENDA_REFRESH_MS;
+    if (!agendas.length) return;   // aucun agenda choisi : une nouvelle config redémarrera le serveur
+    const linked = this.linkedServices();
+    if (linked && !linked.includes("calendar")) {
+      console.log(`${LOG} accès aux agendas pas encore autorisé dans l'Espace de configuration`);
+      return;   // aucun appel : une autorisation change la configuration, ce qui redémarre le miroir
+    }
+    try {
+      const access = await this.fetchAccess(false);
+      if (!access.services.includes("calendar")) {
+        console.log(`${LOG} accès aux agendas pas encore autorisé dans l'Espace de configuration`);
+        next = WAIT_MS;
+      } else {
+        let total = 0;
+        for (const a of agendas) {
+          try {
+            const items = await this.fetchAgendaEvents(a.id, false);
+            this.setAgendaFeed(a.index, buildAgendaCalendar(items, `Agenda ${a.index}`));
+            total += items.length;
+          } catch (err) {
+            // Un agenda illisible (supprimé, plus partagé) n'empêche pas les autres ; il garde son dernier contenu
+            if (!(err instanceof AccessError) || !String(err.code).startsWith("google_")) throw err;
+            console.error(`${LOG} agenda ${a.index} : ${err.message}`);
+          }
+        }
+        console.log(`${LOG} ${agendas.length} agenda(s), ${total} événement(s)`);
+      }
+    } catch (err) {
+      next = this.handleError(err, { agendas: true });
+    }
+    this.agendaTimer = setTimeout(() => this.updateAgendas(), next);
+  },
+
   // Renvoie le délai avant le prochain essai. Jamais de jeton dans les journaux.
-  handleError: function (err) {
+  handleError: function (err, { agendas = false } = {}) {
+    if (agendas && (err.code === "not_linked" || err.code === "service_inactive")) {
+      for (const index of this.agendaFeeds.keys()) this.setAgendaFeed(index, buildAgendaCalendar([], "Agenda"));
+      console.error(`${LOG} agendas : ${err.code} : ${err.message}`);
+      return err.code === "not_linked" && this.linkedServices() ? REFRESH_MS : ERROR_RETRY_MS;
+    }
     if (err instanceof AccessError) console.error(`${LOG} ${err.code} : ${err.message}`);
     else console.error(`${LOG} erreur inattendue : ${err.message}\n${err.stack}`);
     switch (err.code) {
@@ -314,4 +478,4 @@ module.exports = NodeHelper.create({
 });
 
 // Pour les tests
-module.exports._internals = { buildCalendar, extractBirthdays, fold, icalText };
+module.exports._internals = { buildCalendar, buildAgendaCalendar, extractBirthdays, fold, icalText };
