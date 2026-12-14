@@ -12,7 +12,8 @@ Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et n
 Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
 - `config/config.js`
-- `config/GoogleToken/credentials.json` et `config/GoogleToken/token.json` (Google Agenda, Tasks, Contacts)
+- `config/GoogleToken/credentials.json` et `config/GoogleToken/token.json` : plus utilisés depuis MMS 1.3.0 (tâches et
+  anniversaires passent par la liaison Google de Config) ; seulement pour une ancienne installation
 - `config/device.token` (source « database » de MMM-Photos, ou variable `PI_TOKEN`)
 - `modules/MMM-Photos/tokens.json` (source « nextcloud ») et son dossier `cache/`
 
@@ -27,7 +28,7 @@ cd MagicMirror
 
 # Récupérer la configuration et les secrets de l'ancienne installation
 cp ../MagicMirror.bak/config/config.js config/
-cp ../MagicMirror.bak/config/GoogleToken/credentials.json ../MagicMirror.bak/config/GoogleToken/token.json config/GoogleToken/
+# (credentials.json / token.json Google : inutiles depuis MMS 1.3.0, ne pas les recopier)
 cp ../MagicMirror.bak/config/device.token config/ 2>/dev/null || true
 cp ../MagicMirror.bak/modules/MMM-NextcloudPhotos2/tokens.json modules/MMM-Photos/ 2>/dev/null || true
 cp -r ../MagicMirror.bak/css/custom.css css/ 2>/dev/null || true
