@@ -182,9 +182,12 @@ Module.register("MMM-GoogleTasksTiny", {
     // Messages en français, lisibles par le propriétaire du miroir (pas de jargon technique).
     if (this.googleProblem) {
       wrapper.className = "dimmed light small";
-      wrapper.textContent = this.googleProblem === "AUTH_MISSING"
-        ? "Compte Google non connecté : connectez-le depuis votre espace de configuration."
-        : "Google ne répond pas ou la connexion a expiré : reconnectez votre compte Google depuis votre espace de configuration.";
+      const messages = {
+        AUTH_MISSING: "Compte Google non connecté : connectez-le depuis votre espace de configuration (section Tâches).",
+        SERVICE_INACTIVE: "Tâches indisponibles : abonnement suspendu.",
+        GOOGLE_ERROR: "Tâches indisponibles pour le moment : nouvel essai dans quelques minutes."
+      };
+      wrapper.textContent = messages[this.googleProblem] || messages.GOOGLE_ERROR;
       return wrapper;
     }
 
@@ -231,6 +234,7 @@ Module.register("MMM-GoogleTasksTiny", {
     this.caller = notification;
     switch (notification) {
       case "AUTH_MISSING":
+      case "SERVICE_INACTIVE":
       case "GOOGLE_ERROR":
         this.googleProblem = notification;
         this.updateDom();

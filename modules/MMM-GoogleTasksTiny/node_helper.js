@@ -1,233 +1,225 @@
-/* Magic Mirror
- * Module: MMM-Buller
- * https://github.com/MichMich/MagicMirror/blob/master/modules/README.md module development doc
- *
- * script from da4throux
+/* MagicMirror
+ * Module : MMM-GoogleTasksTiny (fork de da4throux/MMM-Buller)
  * MIT Licensed.
  *
+ * Accès à Google Tâches SANS secret sur le miroir :
+ *  - le propriétaire connecte son compte Google depuis l'Espace de configuration (Config) ;
+ *  - Config garde le jeton longue durée, chiffré ; le miroir lui demande un accès valable environ une heure :
+ *      POST {apiUrl}/auth                                    (identifiant + jeton du dispositif) → jeton de session (15 min)
+ *      GET  {apiUrl}/api/google-link/{deviceId}/access-token → { access_token, expires_at }
+ *  - cet accès sert directement à l'API Google Tasks, il n'est jamais écrit sur la carte SD.
+ *
+ * Plus de credentials.json ni de token.json pour ce module (l'agenda et les anniversaires s'en servent encore).
+ *
+ * Réglages lus dans la config du module (config_base.js de Config) : apiUrl ("{API_URL}"), deviceId ("{PHOTOS-DEVICEID}"),
+ * à défaut les variables d'environnement API_URL et PI_ID. Le jeton du dispositif n'est JAMAIS dans la config du module
+ * (MagicMirror l'envoie au navigateur) : variable d'environnement PI_TOKEN, sinon fichier config/device.token, comme
+ * MMM-Photos.
+ *
+ * Messages envoyés à l'affichage : DATA (tâches), AUTH_MISSING (aucun compte Google connecté), SERVICE_INACTIVE
+ * (abonnement suspendu), GOOGLE_ERROR (Google ou le serveur ne répond pas, seulement tant que rien n'a pu être affiché :
+ * ensuite on garde les dernières tâches et on réessaie).
  */
-
-
-//G: from Google Developer example: https://developers.google.com/tasks/quickstart/nodejs
-const fs = require('fs');
-const readline = require('readline');
-const {google} = require('googleapis');
-const SCOPES = ['https://www.googleapis.com/auth/tasks.readonly'];
-
+const fs = require("fs");
+const path = require("path");
+const { google } = require("googleapis");
 const NodeHelper = require("node_helper");
-var serverSide = [];
 
-process.on('unhandledRejection', (reason, p) => {
-  console.log('Logging unhandled Rejection at: Promise', p, 'reason:', reason);
-  // application specific logging, throwing an error, or other logic here
-})
+const ACCESS_MARGIN_MS = 5 * 60 * 1000;      // accès redemandé 5 min avant son expiration
+const NOT_LINKED_RETRY_MS = 2 * 60 * 1000;   // compte pas encore connecté : on revérifie souvent (affichage rapide après la connexion)
+const ERROR_RETRY_MS = 5 * 60 * 1000;        // serveur ou Google injoignable
+const SUSPENDED_RETRY_MS = 30 * 60 * 1000;   // abonnement suspendu
+const MIN_UPDATE_MS = 5 * 60 * 1000;
+const DEFAULT_UPDATE_MS = 6 * 60 * 60 * 1000;
+const HTTP_TIMEOUT_MS = 15 * 1000;
+const LOG = "[MMM-GoogleTasksTiny]";
+
+class AccessError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
 
 module.exports = NodeHelper.create({
-  start: function() {
-    var self = this;
-    this.googleAuthReady = false;
+  start: function () {
     this.started = false;
-    //this.path = 'modules/MMM-Buller/'; //already defined in MM modules
-    this.TOKEN_PATH = this.path + '../../config/GoogleToken/token.json';
+    this.config = null;
+    this.problem = null;        // dernier problème signalé (redit à une page rechargée)
+    this.lastData = null;       // dernières tâches envoyées (idem)
+    this.deviceSession = null;  // { jwt, expiresAt } : session du dispositif auprès de Config
+    this.access = null;         // { token, expiresAt } : accès Google d'une heure, en mémoire seulement
+    this.timer = null;
+    this.auth = new google.auth.OAuth2();  // sans identifiant ni secret : on lui donne seulement l'accès reçu de Config
+    this.tasksApi = google.tasks({ version: "v1", auth: this.auth });
   },
 
-  /**
-   * Lists the user's first 10 task lists.
-   *
-   * @param {google.auth.OAuth2} auth An authorized OAuth2 client.
-   */
-  getTaskLists: function(auth) {
-    var self = this;
-    if (self.config.debug) {
-      console.log ('** Starting getTaskLists ');
+  debug: function (...args) {
+    if (this.config && this.config.debug) console.log(LOG, ...args);
+  },
+
+  // ─── Réglages et session du dispositif ─────────────────────────────
+
+  readDeviceToken: function () {
+    if (process.env.PI_TOKEN) return process.env.PI_TOKEN;
+    const file = this.config.deviceTokenFile
+      ? path.resolve(String(this.config.deviceTokenFile))
+      : path.join(__dirname, "..", "..", "config", "device.token");
+    try {
+      return fs.readFileSync(file, "utf8").trim();
+    } catch (e) {
+      return "";
     }
-    this.gTasksAPI = google.tasks({version: 'v1', auth});
-    this.gTasksAPI.tasklists.list({
-      maxResults: 10,
-    })
-      .then (res => {
-        self.googleAuthReady = true;
-        const taskLists = res.data.items;
-        if (taskLists) {
-          self.gTasksLists = [];
-          self.gTasks=[];
-          console.log('Task lists:');
-          taskLists.forEach((taskList) => {
-            self.gTasks[taskList.title] = taskList.id;
-            console.log(`${taskList.title} (${taskList.id})`);
-          });
-        } else {
-          console.log('No task lists found.');
-        }
-      })
-      .catch(err => {
-        console.error('The API returned an error: ' + err);
-        self.signaler('GOOGLE_ERROR');
-      });
   },
-  /**
-   * Create an OAuth2 client with the given credentials, and then execute the
-   * given callback function.
-   * @param {Object} credentials The authorization client credentials.
-   * @param {function} callback The callback to call with the authorized client.
-   */
-  authorize: function(credentials, callback) {
-    var self = this;
-    const {client_secret, client_id, redirect_uris} = credentials.installed;
-    const oAuth2Client = new google.auth.OAuth2(
-        client_id, client_secret, redirect_uris[0]);
 
-    // Check if we have previously stored a token.
-    fs.readFile(self.TOKEN_PATH, (err, token) => {
-      // Pas de jeton : la connexion Google n'a pas encore été faite (autostart.sh / espace de configuration).
-      // On le signale à l'écran au lieu d'attendre une saisie au clavier qui n'arrivera jamais sur le miroir.
-      if (err) {
-        console.error('Google token missing: ' + self.TOKEN_PATH);
-        return self.signaler('AUTH_MISSING');
+  settings: function () {
+    const apiUrl = String(this.config.apiUrl || process.env.API_URL || "").trim().replace(/\/+$/, "");
+    const deviceId = String(this.config.deviceId || process.env.PI_ID || "").trim();
+    const deviceToken = this.readDeviceToken();
+    if (!/^https?:\/\/[^/\s]+/i.test(apiUrl)) throw new AccessError("config", "adresse du serveur absente (option apiUrl ou API_URL)");
+    if (!/^\d+$/.test(deviceId)) throw new AccessError("config", "identifiant du dispositif absent (option deviceId ou PI_ID)");
+    if (!deviceToken) throw new AccessError("config", "jeton du dispositif absent (PI_TOKEN ou config/device.token)");
+    return { apiUrl, deviceId, deviceToken };
+  },
+
+  http: async function (url, options = {}) {
+    return fetch(url, { ...options, redirect: "error", signal: AbortSignal.timeout(HTTP_TIMEOUT_MS) });
+  },
+
+  loginDevice: async function (force) {
+    if (!force && this.deviceSession && Date.now() < this.deviceSession.expiresAt - 60 * 1000) return this.deviceSession.jwt;
+    const { apiUrl, deviceId, deviceToken } = this.settings();
+    const res = await this.http(`${apiUrl}/auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: deviceId, password: deviceToken })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.token) throw new AccessError("device_auth", `connexion au serveur refusée (HTTP ${res.status})`);
+    let expiresAt = Date.now() + 10 * 60 * 1000;
+    try {
+      const exp = JSON.parse(Buffer.from(body.token.split(".")[1], "base64url").toString("utf8")).exp;
+      if (exp) expiresAt = exp * 1000;
+    } catch (e) { /* durée par défaut */ }
+    this.deviceSession = { jwt: body.token, expiresAt };
+    return body.token;
+  },
+
+  // ─── Accès Google d'une heure, demandé à Config ────────────────────
+
+  fetchAccess: async function (force) {
+    if (!force && this.access && this.access.expiresAt - Date.now() > ACCESS_MARGIN_MS) return;
+    const { apiUrl, deviceId } = this.settings();
+    const url = `${apiUrl}/api/google-link/${encodeURIComponent(deviceId)}/access-token`;
+    let res = await this.http(url, { headers: { Authorization: `Bearer ${await this.loginDevice(false)}` }, cache: "no-store" });
+    let body = await res.json().catch(() => ({}));
+    // Session du dispositif expirée ou refusée (réponse sans code) : on se reconnecte une fois
+    if ((res.status === 401 || res.status === 403) && !body.code) {
+      res = await this.http(url, { headers: { Authorization: `Bearer ${await this.loginDevice(true)}` }, cache: "no-store" });
+      body = await res.json().catch(() => ({}));
+    }
+    if (res.ok && body.access_token) {
+      this.access = { token: body.access_token, expiresAt: Number(body.expires_at) || Date.now() + 55 * 60 * 1000 };
+      this.auth.setCredentials({ access_token: body.access_token });
+      this.debug("accès Google reçu, valable jusqu'à", new Date(this.access.expiresAt).toISOString());
+      return;
+    }
+    this.access = null;
+    this.auth.setCredentials({});
+    throw new AccessError(body.code || `http_${res.status}`, body.error || `HTTP ${res.status}`);
+  },
+
+  // Appel Google ; accès refusé (expiré plus tôt que prévu, compte reconnecté) : nouvel accès et un seul nouvel essai
+  callGoogle: async function (call) {
+    try {
+      return await call();
+    } catch (err) {
+      const status = err.code || (err.response && err.response.status);
+      if (Number(status) !== 401) throw err;
+      await this.fetchAccess(true);
+      return call();
+    }
+  },
+
+  // ─── Lecture des tâches ────────────────────────────────────────────
+
+  updateDelay: function () {
+    const intervals = (this.config.lists || []).map((l) => Number(l.updateInterval)).filter((n) => n > 0);
+    return Math.max(MIN_UPDATE_MS, intervals.length ? Math.min(...intervals) : DEFAULT_UPDATE_MS);
+  },
+
+  update: async function () {
+    clearTimeout(this.timer);
+    let next = this.updateDelay();
+    try {
+      await this.fetchAccess(false);
+      const lists = (this.config.lists || []).filter((l) => l.type === "gTasks");
+      const response = await this.callGoogle(() => this.tasksApi.tasklists.list({ maxResults: 100 }));
+      const idByTitle = {};
+      (response.data.items || []).forEach((tl) => { idByTitle[tl.title] = tl.id; });
+      this.debug("listes Google :", Object.keys(idByTitle).join(", "));
+
+      const infos = {};
+      for (const l of lists) {
+        const id = idByTitle[l.name];
+        if (!id) {
+          console.warn(`${LOG} liste « ${l.name} » introuvable dans le compte Google connecté`);
+          infos[l.id] = [];
+          continue;
+        }
+        const res = await this.callGoogle(() => this.tasksApi.tasks.list({
+          tasklist: id,
+          maxResults: 10,
+          showCompleted: false,  // exclut les tâches terminées
+          showHidden: false      // exclut les tâches masquées (terminées puis cachées)
+        }));
+        infos[l.id] = res.data.items || [];
       }
-      oAuth2Client.setCredentials(JSON.parse(token));
-      self.oAuth2Client = oAuth2Client;
-      callback(oAuth2Client);
-    });
-  },
-  /**
-   * Get and store new token after prompting for user authorization, and then
-   * execute the given callback with the authorized OAuth2 client.
-   * @param {google.auth.OAuth2} oAuth2Client The OAuth2 client to get token for.
-   * @param {getEventsCallback} callback The callback for the authorized client.
-   */
-  getNewToken: function(oAuth2Client, callback) {
-    var self = this;
-    const authUrl = oAuth2Client.generateAuthUrl({
-      access_type: 'offline',
-      scope: SCOPES,
-    });
-    console.log('Authorize this app by visiting this url:', authUrl);
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-    });
-    rl.question('Enter the code from that page here: ', (code) => {
-      rl.close();
-      oAuth2Client.getToken(code, (err, token) => {
-        if (err) return console.error('Error retrieving access token', err);
-        oAuth2Client.setCredentials(token);
-        // Store the token to disk for later program executions
-        fs.writeFile(self.TOKEN_PATH, JSON.stringify(token), (err) => {
-          if (err) console.error(err);
-          console.log('Token stored to', self.TOKEN_PATH);
-        });
-        callback(oAuth2Client);
-      });
-    });
-  },
-
-  getTasksFromList: function (listDescription) {
-    var self = this;
-//    this.gTasksAPI.tasks.list.get({
-    if (self.config.debug) {
-      console.log ('** getTasksFromList on : ' + JSON.stringify(listDescription));
-      console.log ('Auth ready ? ' +  self.googleAuthReady);
+      this.problem = null;
+      this.lastData = infos;
+      this.sendSocketNotification("DATA", infos);
+    } catch (err) {
+      next = this.handleError(err);
     }
-    self.gTasksAPI.tasks.list({
-      tasklist: self.gTasks[listDescription.name],
-      maxResults: 10,
-      showCompleted: false,  // ← exclut les tâches terminées
-      showHidden: false,     // ← exclut les tâches masquées (complétées puis cachées)
-    })
-      .then(res => {
-        const tasks = res.data.items;
-        self.config.tasksFetched = [];
-        if (self.config.debug) {
-          console.log ('received list');
-          console.log (JSON.stringify(res.data.items));
-        }
-        if (tasks) {
-          tasks.forEach((task) => {
-            self.config.tasksFetched.push(task);
-          })
-          if (JSON.stringify(self.config.infos[listDescription.id]) !== JSON.stringify(self.config.tasksFetched)) {
-            self.config.infos[listDescription.id] = self.config.tasksFetched;
-          }
-        } else {
-          console.log('No tasks found in list.');
-          self.config.infos[listDescription.id] = [];
-        }
-        self.probleme = null;
-        self.sendSocketNotification("DATA", self.config.infos);
-      })
-      .catch(err => {
-        console.error('When Buller called gTasks for ' + self.gTasks[listDescription.name] + ' list, it returned an error: ' + err);
-      })
+    this.timer = setTimeout(() => this.update(), next);
   },
 
-  // Problème Google (AUTH_MISSING, GOOGLE_ERROR) : gardé pour le redire à une page rechargée.
-  signaler: function(probleme) {
-    this.probleme = probleme;
+  // Renvoie le délai avant le prochain essai
+  handleError: function (err) {
+    // Jamais de jeton dans les journaux : seulement le code et le message
+    console.error(`${LOG} ${err.code || "erreur"} : ${err.message}`);
+    switch (err.code) {
+      case "not_linked":
+        this.lastData = null;
+        this.signaler("AUTH_MISSING");
+        return NOT_LINKED_RETRY_MS;
+      case "service_inactive":
+        this.lastData = null;
+        this.signaler("SERVICE_INACTIVE");
+        return SUSPENDED_RETRY_MS;
+      default:
+        // Serveur ou Google injoignable : on garde les dernières tâches affichées s'il y en a
+        if (!this.lastData) this.signaler("GOOGLE_ERROR");
+        return ERROR_RETRY_MS;
+    }
+  },
+
+  signaler: function (probleme) {
+    this.problem = probleme;
     this.sendSocketNotification(probleme);
   },
 
-  socketNotificationReceived: function(notification, payload) {
-    var self = this;
-    if (notification === 'SET_CONFIG' && this.started && this.probleme) {
-      this.sendSocketNotification(this.probleme);
+  socketNotificationReceived: function (notification, payload) {
+    if (notification !== "SET_CONFIG") return;
+    if (this.started) {
+      // Page rechargée : on redit le dernier état
+      if (this.problem) this.sendSocketNotification(this.problem);
+      else if (this.lastData) this.sendSocketNotification("DATA", this.lastData);
+      return;
     }
-    if (notification === 'SET_CONFIG' && this.started == false) {
-      this.config = payload;
-      if (this.config.debug) {
-        console.log (' *** config received from MMM.js & set in node_helper: ');
-        console.log ( payload );
-      }
-      //G Load client secrets from a local file.
-      this.CREDENTIALS_PATH = this.path + '../../config/GoogleToken/credentials.json';
-      fs.readFile(this.CREDENTIALS_PATH, (err, content) => {
-        if (err) {
-          console.log('Error loading client secret file:', err);
-          return self.signaler('AUTH_MISSING');
-        }
-        // Authorize a client with credentials, then call the Google Tasks API.
-        self.authorization = JSON.parse(content);
-        self.authorize(self.authorization, self.getTaskLists.bind(self));
-      });
-      self.config.lists.forEach(function(l){
-        if (self.config.debug) {
-          console.log (JSON.stringify(self.config.infos))
-          console.log (JSON.stringify(l))}
-        self.config.infos[l.id] = {};
-        if (l.type === 'gTasks') {
-          //TBC update the tasks
-          self.fetchHandleAPI(l);
-        }
-      });
-      this.started = true;
-    }
-  },
-
-  fetchHandleAPI: function(_l) {
-    var retry = true;
-    var self = this;
-    if (this.config.debug) { console.log ('*** MMM-Buller fetchHandleAPI for: ' + _l.name + ' task list.');}
-    switch (_l.type) {
-      case'gTasks':
-        if (self.googleAuthReady) {
-          self.getTasksFromList(_l);
-        } else {
-          if (this.config.debug) { console.log (' not ready yet');}
-        }
-        break;
-      default:
-        if (this.config.debug) {
-          console.log(' *** unknown request: ' + _l.type);
-        }
-    }
-    if (retry) {
-      if (this.config.debug) {
-        console.log (' *** list ' + _l.name + ' retries update in ' + (self.googleAuthReady ? _l.updateInterval : (_l.initialLoadDelay + 10)));
-      }
-      setTimeout(function() {
-        self.fetchHandleAPI(_l);
-      }, self.googleAuthReady ? _l.updateInterval : (_l.initialLoadDelay + 10));
-    }
-  },
-
+    this.started = true;
+    this.config = payload;
+    this.debug("listes demandées :", (this.config.lists || []).map((l) => l.name).join(", "));
+    this.timer = setTimeout(() => this.update(), 2000);
+  }
 });
