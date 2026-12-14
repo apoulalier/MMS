@@ -9,11 +9,11 @@
  *      GET  {apiUrl}/api/google-link/{deviceId}/access-token → { access_token, expires_at }
  *  - cet accès sert directement à l'API Google Tasks, il n'est jamais écrit sur la carte SD.
  *
- * Plusieurs comptes Google par miroir (Config >= 1.13.0, un par personne de la famille) :
+ * Plusieurs comptes Google par miroir (Config >= 1.14.0, un par personne de la famille) :
  *      GET  {apiUrl}/api/google-link/{deviceId}/access-tokens → { accounts: [{ account, label, primary, services,
  *                                                                 access_token, expires_at } | { …, error }] }
  *    Chaque liste est désignée par « g<compte>:<identifiant de liste Google> » (option name, écrite par Config). Une
- *    valeur sans ce préfixe (avant Config 1.13.0) est le NOM d'une liste du compte principal. Avec une Config plus
+ *    valeur sans ce préfixe (avant Config 1.14.0) est le NOM d'une liste du compte principal. Avec une Config plus
  *    ancienne (pas de route access-tokens), le module se replie sur access-token (un seul compte).
  *
  * Plus de credentials.json ni de token.json : aucun module MMS ne s'en sert plus (anniversaires : MMS 1.3.0).
@@ -140,7 +140,7 @@ module.exports = NodeHelper.create({
     if (res.ok && Array.isArray(body.accounts)) {
       accounts = body.accounts;
     } else if (res.status === 404 && !body.code) {
-      // Config < 1.13.0 : un seul compte
+      // Config < 1.14.0 : un seul compte
       ({ res, body } = await this.getFromConfig("access-token"));
       if (res.ok && body.access_token) accounts = [{ account: 0, label: "", primary: true, services: body.services || [], access_token: body.access_token, expires_at: body.expires_at }];
     }
