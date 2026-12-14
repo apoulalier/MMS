@@ -9,7 +9,9 @@
  * Accès Google SANS secret sur le miroir, comme MMM-GoogleTasksTiny :
  *   POST {apiUrl}/auth                                    (identifiant + jeton du dispositif) → jeton de session (15 min)
  *   GET  {apiUrl}/api/google-link/{deviceId}/access-token → { access_token, expires_at, services }
- * puis l'API Google People (lecture seule, noms et dates d'anniversaire uniquement), avec le fetch intégré à Node.
+ * puis l'API Google People (lecture seule, noms et dates d'anniversaire uniquement), avec le fetch intégré à Node,
+ * une fois par jour. Quand le calendrier change, le module demande au planning de le relire aussitôt (FETCH_CALENDAR),
+ * au lieu d'attendre son rechargement horaire.
  * Aucune bibliothèque externe ; les contacts restent en mémoire, rien n'est écrit sur la carte SD.
  *
  * (L'ancienne version utilisait googleapis 36, dont agent-base 4 remplaçait https.request pour tout le serveur
@@ -26,9 +28,11 @@ const NodeHelper = require("node_helper");
 const PEOPLE_URL = "https://people.googleapis.com/v1/people/me/connections";
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 20;                         // 20 000 contacts au plus
-const REFRESH_MS = 6 * 60 * 60 * 1000;        // les anniversaires changent rarement
-const WAIT_MS = 10 * 60 * 1000;               // pas encore autorisé : on revérifie
-const ERROR_RETRY_MS = 15 * 60 * 1000;        // serveur ou Google injoignable
+// Nombre d'appels volontairement bas : Google une fois par jour, Config au même rythme (un enregistrement de la
+// configuration redémarre le serveur, donc relit tout de suite).
+const REFRESH_MS = 24 * 60 * 60 * 1000;       // les anniversaires changent rarement
+const WAIT_MS = 30 * 60 * 1000;               // pas encore autorisé : on revérifie auprès de Config (pas de Google)
+const ERROR_RETRY_MS = 30 * 60 * 1000;        // serveur ou Google injoignable
 const ACCESS_MARGIN_MS = 5 * 60 * 1000;
 const HTTP_TIMEOUT_MS = 20 * 1000;
 const LOCAL_ADDRESSES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -117,6 +121,7 @@ module.exports = NodeHelper.create({
     this.config = null;
     this.started = false;
     this.calendar = buildCalendar([]);
+    this.calendarHash = this.hashOf(this.calendar);
     this.deviceSession = null;
     this.access = null;
     this.timer = null;
@@ -138,6 +143,20 @@ module.exports = NodeHelper.create({
     this.started = true;
     this.config = payload || {};
     this.timer = setTimeout(() => this.update(), 3000);
+  },
+
+  hashOf: function (text) {
+    // Sans la ligne DTSTAMP (heure de fabrication) : seul le contenu compte
+    return crypto.createHash("sha256").update(text.replace(/^DTSTAMP:.*$/gm, "")).digest("hex");
+  },
+
+  /** Remplace le calendrier ; s'il a changé, prévient l'affichage, qui demande au planning de le relire */
+  setCalendar: function (birthdays) {
+    this.calendar = buildCalendar(birthdays);
+    const hash = this.hashOf(this.calendar);
+    if (hash === this.calendarHash) return;
+    this.calendarHash = hash;
+    this.sendSocketNotification("CALENDAR_CHANGED");
   },
 
   // ─── Réglages et accès Google (même principe que MMM-GoogleTasksTiny) ───
@@ -241,17 +260,17 @@ module.exports = NodeHelper.create({
     let next = REFRESH_MS;
     try {
       if (this.config.show !== true) {
-        this.calendar = buildCalendar([]);
+        this.setCalendar([]);
         next = WAIT_MS;   // option coupée : rien à demander à Google (une nouvelle config redémarre le serveur)
       } else {
         const access = await this.fetchAccess(false);
         if (!access.services.includes("birthdays")) {
-          this.calendar = buildCalendar([]);
+          this.setCalendar([]);
           console.log(`${LOG} accès aux anniversaires pas encore autorisé dans l'Espace de configuration`);
           next = WAIT_MS;
         } else {
           const birthdays = extractBirthdays(await this.fetchConnections(false));
-          this.calendar = buildCalendar(birthdays);
+          this.setCalendar(birthdays);
           console.log(`${LOG} ${birthdays.length} anniversaire(s) chargé(s)`);
         }
       }
@@ -269,7 +288,7 @@ module.exports = NodeHelper.create({
       case "not_linked":
       case "service_inactive":
         // Plus de compte ou abonnement suspendu : on n'affiche plus rien
-        this.calendar = buildCalendar([]);
+        this.setCalendar([]);
         return err.code === "not_linked" ? WAIT_MS : ERROR_RETRY_MS;
       default:
         // Serveur ou Google injoignable : on garde le dernier calendrier

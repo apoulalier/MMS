@@ -12,8 +12,8 @@ Réécrit à partir de [PalatinCoder/MMM-GoogleBirthdaysProvider](https://github
 - Le miroir demande à Config un accès Google valable environ une heure
   (`GET /api/google-link/{id}/access-token`, avec l'identifiant et le jeton du dispositif). Aucun secret Google sur le
   miroir : ni `credentials.json`, ni `token.json`.
-- Il lit l'API Google People (lecture seule, noms et dates d'anniversaire uniquement), toutes les 6 heures, et garde
-  les contacts en mémoire seulement.
+- Il lit l'API Google People (lecture seule, noms et dates d'anniversaire uniquement) une fois par jour, et garde
+  les contacts en mémoire seulement. Quand le calendrier change, il demande au planning de le relire aussitôt.
 - Il sert le calendrier iCal à `http://localhost:8080/MMM-GoogleBirthdaysProvider`, **au miroir lui-même seulement**
   (refusé depuis le réseau local). Le calendrier est vide tant que l'option est coupée ou l'accès pas autorisé.
 
