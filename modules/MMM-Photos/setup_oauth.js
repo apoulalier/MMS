@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 
 /**
- * MMM-NextcloudPhotos OAuth2 Setup Script
+ * MMM-Photos : autorisation Nextcloud (OAuth2)
  *
- * Egyszeri futtatás az OAuth2 Authorization Code flow-hoz.
- * Elindít egy lokális HTTP szervert, megnyitja a böngészőt a Nextcloud login oldalra,
- * fogadja a callback-et, és elmenti a tokeneket.
+ * À lancer une seule fois pour relier le miroir à un compte Nextcloud.
+ * Le script démarre un petit serveur web local, ouvre le navigateur sur la page
+ * de connexion Nextcloud, reçoit la réponse (callback) et enregistre les jetons
+ * dans tokens.json.
  *
- * Használat:
+ * Utilisation :
  *   node setup_oauth.js \
  *     --nextcloudUrl https://cloud.example.com \
  *     --clientId <client-id> \
  *     --clientSecret <client-secret> \
- *     --username <nextcloud-username>
+ *     --username <identifiant-nextcloud>
  */
 
 const http = require("http");
@@ -56,15 +57,15 @@ const REDIRECT_URI = `http://${CALLBACK_HOST}:${CALLBACK_PORT}/callback`;
 const TOKEN_FILE = path.join(__dirname, "tokens.json");
 
 if (!NEXTCLOUD_URL || !CLIENT_ID || !CLIENT_SECRET) {
-  console.error("Hiányzó paraméterek!\n");
-  console.error("Használat:");
+  console.error("Paramètres manquants !\n");
+  console.error("Utilisation :");
   console.error("  node setup_oauth.js \\");
   console.error("    --nextcloudUrl https://cloud.example.com \\");
-  console.error("    --clientId <client-id> \\");
-  console.error("    --clientSecret <client-secret> \\");
-  console.error("    --username <nextcloud-username>  (opcionális, de ajánlott)");
-  console.error("    --host 192.168.1.100  (opcionális, alapértelmezett: localhost)");
-  console.error("    --port 9876  (opcionális, alapértelmezett: 9876)");
+  console.error("    --clientId <id-client> \\");
+  console.error("    --clientSecret <secret-client> \\");
+  console.error("    --username <identifiant-nextcloud>  (facultatif, mais conseillé)");
+  console.error("    --host 192.168.1.100  (facultatif, par défaut : localhost)");
+  console.error("    --port 9876  (facultatif, par défaut : 9876)");
   process.exit(1);
 }
 
@@ -91,8 +92,8 @@ function openBrowser(targetUrl) {
   }
   exec(cmd, (err) => {
     if (err) {
-      console.log("\nNem sikerült automatikusan megnyitni a böngészőt.");
-      console.log("Nyisd meg manuálisan ezt az URL-t:\n");
+      console.log("\nImpossible d'ouvrir le navigateur automatiquement.");
+      console.log("Ouvre toi-même cette adresse dans un navigateur :\n");
       console.log(targetUrl);
     }
   });
@@ -150,21 +151,21 @@ const server = http.createServer(async (req, res) => {
 
     // Validate OAuth2 state parameter (CSRF protection)
     if (!returnedState || returnedState !== STATE) {
-      console.error("\nCSRF state debug:");
-      console.error("  Elvárt:  ", STATE);
-      console.error("  Kapott:  ", returnedState);
-      console.error("  Teljes URL:", req.url);
+      console.error("\nContrôle anti-CSRF (paramètre state) :");
+      console.error("  Attendu :  ", STATE);
+      console.error("  Reçu :     ", returnedState);
+      console.error("  URL complète :", req.url);
 
       // If Nextcloud doesn't return state, warn but allow (setup is localhost-only)
       if (!returnedState) {
-        console.warn("\n[FIGYELEM] A Nextcloud nem küldte vissza a state paramétert.");
-        console.warn("  Folytatás state validálás nélkül (localhost-only setup).\n");
+        console.warn("\n[ATTENTION] Nextcloud n'a pas renvoyé le paramètre state.");
+        console.warn("  On continue sans ce contrôle (configuration locale uniquement).\n");
       } else {
         res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
         res.end(`
           <html><body style="font-family:sans-serif;text-align:center;padding:50px;">
-            <h1 style="color:red;">CSRF hiba!</h1>
-            <p>Az OAuth2 state parameter nem egyezik. A kérés elutasítva.</p>
+            <h1 style="color:red;">Erreur de sécurité (CSRF)</h1>
+            <p>Le paramètre state OAuth2 ne correspond pas. La demande est refusée.</p>
           </body></html>
         `);
         return;
@@ -176,12 +177,12 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
       res.end(`
         <html><body style="font-family:sans-serif;text-align:center;padding:50px;">
-          <h1 style="color:red;">Hiba!</h1>
-          <p>Az autentikáció sikertelen: ${escapeHtml(error)}</p>
+          <h1 style="color:red;">Erreur</h1>
+          <p>L'authentification a échoué : ${escapeHtml(error)}</p>
           <p>${errorDesc}</p>
         </body></html>
       `);
-      console.error(`\nHiba: ${error} - ${parsedUrl.searchParams.get("error_description")}`);
+      console.error(`\nErreur : ${error} - ${parsedUrl.searchParams.get("error_description")}`);
       server.close();
       process.exit(1);
     }
@@ -190,32 +191,32 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
       res.end(`
         <html><body style="font-family:sans-serif;text-align:center;padding:50px;">
-          <h1 style="color:red;">Hiba!</h1>
-          <p>Nem érkezett authorization code.</p>
+          <h1 style="color:red;">Erreur</h1>
+          <p>Aucun code d'autorisation reçu.</p>
         </body></html>
       `);
       return;
     }
 
     try {
-      console.log("\nAuthorization code megérkezett. Token csere folyamatban...");
+      console.log("\nCode d'autorisation reçu. Échange contre les jetons en cours...");
       const tokenData = await exchangeCodeForTokens(code);
       const saved = saveTokens(tokenData);
 
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(`
         <html><body style="font-family:sans-serif;text-align:center;padding:50px;">
-          <h1 style="color:green;">Sikeres bejelentkezés!</h1>
-          <p>A tokenek elmentve: <code>tokens.json</code></p>
-          <p>Ez az ablak bezárható.</p>
-          <p>A MagicMirror modul most már használhatja a Nextcloud fiókot.</p>
+          <h1 style="color:green;">Connexion réussie !</h1>
+          <p>Jetons enregistrés dans <code>tokens.json</code>.</p>
+          <p>Tu peux fermer cette fenêtre.</p>
+          <p>Le module Photos du miroir peut maintenant utiliser le compte Nextcloud.</p>
         </body></html>
       `);
 
-      console.log("\nTokenek sikeresen elmentve!");
-      console.log(`  Access token lejárat: ${new Date(saved.expires_at).toLocaleString()}`);
-      console.log(`  Token fájl: ${TOKEN_FILE}`);
-      console.log("\nA setup kész. Indítsd újra a MagicMirror-t!");
+      console.log("\nJetons enregistrés avec succès !");
+      console.log(`  Expiration du jeton d'accès : ${new Date(saved.expires_at).toLocaleString()}`);
+      console.log(`  Fichier des jetons : ${TOKEN_FILE}`);
+      console.log("\nConfiguration terminée. Redémarre MagicMirror !");
 
       setTimeout(() => {
         server.close();
@@ -225,27 +226,27 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
       res.end(`
         <html><body style="font-family:sans-serif;text-align:center;padding:50px;">
-          <h1 style="color:red;">Token csere hiba!</h1>
+          <h1 style="color:red;">Échec de l'échange des jetons</h1>
           <p>${escapeHtml(err.message)}</p>
         </body></html>
       `);
-      console.error("\nToken csere hiba:", err.response?.data || err.message);
+      console.error("\nÉchec de l'échange des jetons :", err.response?.data || err.message);
       server.close();
       process.exit(1);
     }
   } else {
     res.writeHead(404);
-    res.end("Not found");
+    res.end("Page introuvable");
   }
 });
 
 server.listen(CALLBACK_PORT, "0.0.0.0", () => {
   console.log("=".repeat(60));
-  console.log("  MMM-NextcloudPhotos OAuth2 Setup (Nextcloud)");
+  console.log("  MMM-Photos : autorisation Nextcloud (OAuth2)");
   console.log("=".repeat(60));
-  console.log(`\nCallback szerver elindult: http://${CALLBACK_HOST}:${CALLBACK_PORT}`);
-  console.log(`Redirect URI: ${REDIRECT_URI}`);
-  console.log("\n--- Nyisd meg ezt az URL-t a böngésződben: ---\n");
+  console.log(`\nServeur de retour démarré : http://${CALLBACK_HOST}:${CALLBACK_PORT}`);
+  console.log(`URI de redirection : ${REDIRECT_URI}`);
+  console.log("\n--- Ouvre cette adresse dans ton navigateur : ---\n");
   console.log(authUrl.toString());
   console.log("\n" + "-".repeat(60) + "\n");
 
