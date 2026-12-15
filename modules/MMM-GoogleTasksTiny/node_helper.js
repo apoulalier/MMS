@@ -26,7 +26,8 @@
  * (MagicMirror l'envoie au navigateur) : variable d'environnement PI_TOKEN, sinon fichier config/device.token, comme
  * MMM-Photos.
  *
- * Messages envoyés à l'affichage : DATA (tâches), AUTH_MISSING (aucun compte Google connecté), SERVICE_INACTIVE
+ * Messages envoyés à l'affichage : DATA ({ lists: { <rang de la liste dans Config>: { title, tasks } | { unavailable } } } :
+ * nom de la liste dans Google et ses tâches non terminées), AUTH_MISSING (aucun compte Google connecté), SERVICE_INACTIVE
  * (abonnement suspendu), GOOGLE_ERROR (Google ou le serveur ne répond pas, seulement tant que rien n'a pu être affiché :
  * ensuite on garde les dernières tâches et on réessaie).
  */
@@ -235,45 +236,48 @@ module.exports = NodeHelper.create({
     try {
       await this.fetchAccounts(false);
       const lists = (this.config.lists || []).filter((l) => l.type === "gTasks");
-      const titles = new Map();   // compte → { titre: id } (anciennes valeurs, désignées par leur nom)
+      const catalogs = new Map();   // compte → [{ id, title }] : listes du compte (nom affiché, anciennes valeurs par nom)
+      const catalog = async (ref) => {
+        if (!catalogs.has(ref)) {
+          const response = await this.callGoogle(ref, (api) => api.tasklists.list({ maxResults: 100 }));
+          catalogs.set(ref, (response.data.items || []).map((tl) => ({ id: tl.id, title: tl.title || "" })));
+        }
+        return catalogs.get(ref);
+      };
+      // Tâches lues par liste : au moins le maximum affiché (par liste), au plus 100 (une page Google)
+      const perList = Math.min(100, Math.max(10, parseInt(this.config.maxNumberOfTasksDisplayed, 10) || 0));
 
+      // Une entrée par liste (clé : rang dans Config) : { title, tasks } ou { unavailable: true }
       const infos = {};
       for (const l of lists) {
         const wanted = this.parseList(l.name);
+        const previous = this.lastData && this.lastData[l.id];
         try {
-          let id = wanted.id;
-          if (!id) {
-            if (!titles.has(wanted.ref)) {
-              const response = await this.callGoogle(wanted.ref, (api) => api.tasklists.list({ maxResults: 100 }));
-              const byTitle = {};
-              (response.data.items || []).forEach((tl) => { byTitle[tl.title] = tl.id; });
-              titles.set(wanted.ref, byTitle);
-            }
-            id = titles.get(wanted.ref)[wanted.title];
-          }
-          if (!id) {
-            console.warn(`${LOG} liste « ${wanted.title} » introuvable dans le compte Google principal`);
-            infos[l.id] = [];
+          const known = await catalog(wanted.ref);
+          const found = wanted.id ? known.find((tl) => tl.id === wanted.id) : known.find((tl) => tl.title === wanted.title);
+          if (!found) {
+            console.warn(`${LOG} liste ${wanted.id ? `du compte ${wanted.ref}` : `« ${wanted.title} »`} introuvable (supprimée dans Google ?)`);
+            infos[l.id] = { unavailable: true };
             continue;
           }
           const res = await this.callGoogle(wanted.ref, (api) => api.tasks.list({
-            tasklist: id,
-            maxResults: 10,
+            tasklist: found.id,
+            maxResults: perList,
             showCompleted: false,  // exclut les tâches terminées
             showHidden: false      // exclut les tâches masquées (terminées puis cachées)
           }));
-          infos[l.id] = res.data.items || [];
+          infos[l.id] = { title: found.title, tasks: res.data.items || [] };
         } catch (err) {
           // Une liste d'un compte déconnecté ou supprimée n'empêche pas les autres
           const status = Number(err.code || (err.response && err.response.status));
           if (!(err instanceof AccessError && /^account_/.test(err.code)) && status !== 404) throw err;
           console.warn(`${LOG} liste ${wanted.id ? `du compte ${wanted.ref}` : `« ${wanted.title} »`} indisponible : ${err.message}`);
-          infos[l.id] = this.lastData && this.lastData[l.id] && err.code !== "account_missing" ? this.lastData[l.id] : [];
+          infos[l.id] = previous && !previous.unavailable && err.code !== "account_missing" ? previous : { unavailable: true };
         }
       }
       this.problem = null;
       this.lastData = infos;
-      this.sendSocketNotification("DATA", infos);
+      this.sendSocketNotification("DATA", { lists: infos });
     } catch (err) {
       next = this.handleError(err);
     }
@@ -311,7 +315,7 @@ module.exports = NodeHelper.create({
     if (this.started) {
       // Page rechargée : on redit le dernier état
       if (this.problem) this.sendSocketNotification(this.problem);
-      else if (this.lastData) this.sendSocketNotification("DATA", this.lastData);
+      else if (this.lastData) this.sendSocketNotification("DATA", { lists: this.lastData });
       return;
     }
     this.started = true;
