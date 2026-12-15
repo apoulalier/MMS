@@ -1,18 +1,52 @@
-@import url("https://use.fontawesome.com/releases/v5.3.1/css/all.css");
+/* MMM-GoogleTasksTiny : un bloc par liste (titre = nom de la liste), taille donnée par la classe du module
+   (xsmall, small, medium, large, xlarge : option tableClass). */
 
-.buller {
-  font-size: 75%;
-  line-height: 65px;
+.tasks-tiny {
   display: inline-block;
-  -ms-transform: translate(0, -3px); /* IE 9 */
-  -webkit-transform: translate(0, -3px); /* Safari */
-  transform: translate(0, -3px);
+  text-align: left;
+  max-width: 28em;
 }
 
-.buller table {
-    width: 400px;
+.tasks-tiny .tasks-list + .tasks-list {
+  margin-top: 0.9em;
 }
 
-.buller .red {
-    color: #FF0000
+/* Titre de liste : même style que l'en-tête d'un module MagicMirror, mais à la taille choisie */
+.tasks-tiny .tasks-header {
+  font-size: 0.75em;
+  line-height: 1.4;
+  margin-bottom: 0.3em;
+}
+
+.tasks-tiny .tasks-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.tasks-tiny .tasks-row td {
+  padding: 0.1em 0;
+  line-height: 1.25;
+  vertical-align: top;
+}
+
+.tasks-tiny .tasks-title {
+  padding-right: 0.8em !important;
+}
+
+.tasks-tiny .tasks-notes {
+  font-size: 0.8em;
+}
+
+.tasks-tiny .tasks-due {
+  text-align: right;
+  white-space: nowrap;
+  color: #999;
+}
+
+.tasks-tiny .tasks-late {
+  color: #ff5a5a;
+}
+
+.tasks-tiny .tasks-empty {
+  font-size: 0.85em;
 }
