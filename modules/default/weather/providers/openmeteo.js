@@ -9,6 +9,9 @@
 const GEOCODE_BASE = "https://api.bigdatacloud.net/data/reverse-geocode-client";
 const OPEN_METEO_BASE = "https://api.open-meteo.com/v1";
 
+// City name lookups in progress or done, by request URL, shared by all weather modules
+const OpenMeteoLocations = {};
+
 WeatherProvider.register("openmeteo", {
 
 	/*
@@ -143,6 +146,7 @@ WeatherProvider.register("openmeteo", {
 	},
 
 	fetchCurrentWeather () {
+		this.fetchLocation();
 		this.fetchData(this.getUrl())
 			.then((data) => this.parseWeatherApiResponse(data))
 			.then((parsedData) => {
@@ -161,6 +165,7 @@ WeatherProvider.register("openmeteo", {
 	},
 
 	fetchWeatherForecast () {
+		this.fetchLocation();
 		this.fetchData(this.getUrl())
 			.then((data) => this.parseWeatherApiResponse(data))
 			.then((parsedData) => {
@@ -179,6 +184,7 @@ WeatherProvider.register("openmeteo", {
 	},
 
 	fetchWeatherHourly () {
+		this.fetchLocation();
 		this.fetchData(this.getUrl())
 			.then((data) => this.parseWeatherApiResponse(data))
 			.then((parsedData) => {
@@ -340,19 +346,37 @@ WeatherProvider.register("openmeteo", {
 		return data;
 	},
 
-	// Reverse geocoding from latitude and longitude provided
+	// Reverse geocoding from latitude and longitude provided.
+	// One request per place, shared by every weather module of the mirror (current, hourly, forecast often use the same
+	// lat/lon): several identical requests at start-up could leave some headers without the city name. The header is
+	// redrawn as soon as the name arrives (it may come after the weather), and a failed lookup is retried on the next
+	// weather update.
 	fetchLocation () {
-		this.fetchData(`${GEOCODE_BASE}?latitude=${this.config.lat}&longitude=${this.config.lon}&localityLanguage=${this.config.lang}`)
-			.then((data) => {
-				if (!data || !data.city) {
-					// No usable data?
-					return;
-				}
-				this.fetchedLocationName = `${data.city}, ${data.principalSubdivisionCode}`;
-			})
-			.catch((request) => {
-				Log.error("[weatherprovider.openmeteo] Could not load data ... ", request);
-			});
+		if (this.fetchedLocationName) return;
+		const url = `${GEOCODE_BASE}?latitude=${this.config.lat}&longitude=${this.config.lon}&localityLanguage=${this.config.lang}`;
+		const cache = OpenMeteoLocations;
+		if (!cache[url]) {
+			cache[url] = Promise.resolve()
+				.then(() => this.fetchData(url))
+				.then((data) => (data && data.city ? `${data.city}, ${data.principalSubdivisionCode}` : null))
+				.catch((request) => {
+					Log.error("[weatherprovider.openmeteo] Could not load data ... ", request);
+					return null;
+				});
+		}
+		const lookup = cache[url];
+		lookup.then((name) => {
+			if (!name) {
+				// No usable data: forget it so that the next weather update asks again
+				if (cache[url] === lookup) delete cache[url];
+				return;
+			}
+			if (name === this.fetchedLocationName) return;
+			this.fetchedLocationName = name;
+			if (this.delegate && this.delegate.config && this.delegate.config.appendLocationNameToHeader && typeof this.delegate.updateDom === "function") {
+				this.delegate.updateDom(300);
+			}
+		});
 	},
 
 	// Implement WeatherDay generator.
