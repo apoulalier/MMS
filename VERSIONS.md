@@ -2,6 +2,33 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.1.2
+
+- Mise à jour sans Internet : plus d'attente sans fin. Le miroir vérifie qu'Internet répond avant de commencer
+  (statut « attente », rien ne change, nouvel essai plus tard), et chaque téléchargement a un délai maximum avant le
+  retour à la version d'avant.
+- `mm-install.sh` ne réinstalle que les dépendances qui ont changé (plus rapide, et un retour en arrière hors ligne ne
+  casse plus rien).
+- L'écran « Mise à jour du miroir » s'efface si une mise à jour reste bloquée plus de 45 minutes.
+
+## 1.1.1
+
+- « Ma première config » : le 👋 revient dans `console.log("Bonjour 👋");` (la police emoji est maintenant installée).
+
+## 1.1.0
+
+- Préproduction (serveur Config hors production) : version en blanc, en bas à droite, en permanence.
+- « Pas de connexion Internet » en bas à gauche quand le miroir n'a plus Internet (vérifié toutes les 30 s).
+- Police emoji installée par `mm-install.sh` (`fonts-noto-color-emoji`) : plus de carrés à la place des emojis.
+
+## 1.0.1
+
+- Version plus visible sur l'écran de chargement : sous le texte, en gris clair (elle était en gris foncé tout en bas,
+  invisible à travers le miroir).
+- Tags de version posés automatiquement à chaque fusion sur preprod et main (action GitHub).
+- Prévisions par jour : ni « 0 mm » ni « 0 % » quand il ne pleut pas (comme les prévisions horaires).
+- Retour de l'affichage plus rapide après un changement de configuration (PR 35).
+
 ## 1.0.0
 
 - Première version numérotée. Base MagicMirror 2.34.0, modules Symira (MMM-ConfigSplash, MMM-Photos, Google…).

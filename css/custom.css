@@ -27,3 +27,17 @@
 
   --gap-modules: 30px;
 }
+
+/* Actualités : résumé plus lisible de loin */
+.newsfeed .newsfeed-desc {
+  color: #ccc;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+/* Actualités : lignes plus courtes, centrées */
+.newsfeed .module-content {
+  max-width: 70%;
+  margin: 0 auto;
+}

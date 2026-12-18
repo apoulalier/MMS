@@ -1,103 +1,42 @@
-# GoogleBirthdaysProvider
+# MMM-GoogleBirthdaysProvider (version Symira)
 
-A [MagicMirror²](https://magicmirror.builders/) helper to include the birthdays of your Google Contacts in the default calendar.
+Ajoute au planning (module `calendar`) les anniversaires des contacts Google du propriétaire du miroir, avec l'âge
+(« Élie - 8 ») quand l'année de naissance est connue, et les agendas Google choisis dans Config.
 
-[![GitHub tag](https://img.shields.io/github/tag/PalatinCoder/MMM-GoogleBirthdaysProvider.svg?style=flat-square)](https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider/releases)
-[![Travis](https://img.shields.io/travis/com/PalatinCoder/MMM-GoogleBirthdaysProvider.svg?style=flat-square)](https://travis-ci.com/PalatinCoder/MMM-GoogleBirthdaysProvider)
-[![License](https://img.shields.io/github/license/PalatinCoder/MMM-GoogleBirthdaysProvider.svg?style=flat-square)](https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider/blob/master/LICENSE.md)
+Réécrit à partir de [PalatinCoder/MMM-GoogleBirthdaysProvider](https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider)
+(licence MIT, voir `LICENSE.md`).
 
-> ## 🛠 Work in progress
-> The module is kind of a MVP (minimum viable product) at the moment. That means you can use it in your setup, but things will definitely change on the way to v1.0.
-> Also, be aware that there are some [known issues](#known-limitations--issues)! Use it with care 😉
+## Fonctionnement
 
-## How it works
+- Le propriétaire connecte son compte Google dans l'Espace de configuration, autorise l'accès aux anniversaires
+  (section « Calendriers ») et active « Afficher les anniversaires de vos contacts Google ».
+- Le miroir demande à Config un accès Google valable environ une heure
+  (`GET /api/google-link/{id}/access-token`, avec l'identifiant et le jeton du dispositif). Aucun secret Google sur le
+  miroir : ni `credentials.json`, ni `token.json`.
+- Il lit l'API Google People (lecture seule, noms et dates d'anniversaire uniquement) une fois par jour, et garde
+  les contacts en mémoire seulement. Quand le calendrier change, il demande au planning de le relire aussitôt.
+- Il sert le calendrier iCal à `http://localhost:8080/MMM-GoogleBirthdaysProvider`, **au miroir lui-même seulement**
+  (refusé depuis le réseau local). Le calendrier est vide tant que l'option est coupée ou l'accès pas autorisé.
 
-The module reads the birthdays of your Google Contacts via Google's People API and exposes them as an iCal Feed through an internal URL, so you can include it in the default calendar.
+## Agendas Google
 
-![Screenshot](screenshot.png)
+- Le propriétaire autorise l'accès aux agendas (section « Calendriers ») et les choisit dans le tableau « Agendas
+  Google ». Config écrit `agendas: [{ index, id }]` dans la configuration du module et ajoute au planning un
+  calendrier `http://localhost:8080/MMM-GoogleBirthdaysProvider/agenda/<index>` par agenda.
+- Le module lit chaque agenda toutes les 15 minutes (API Google Calendar, d'hier à 90 jours, occurrences dépliées par
+  Google), ne reprend que le titre et les horaires, et sert chaque calendrier au miroir lui-même seulement. Quand un
+  agenda change, il demande au planning de le relire aussitôt.
 
-## Prerequisites
+## Configuration (écrite par `config_base.js` de Config)
 
-You need to have a project setup on Google Cloud Platform for your mirror. If you use other Google Services (like the Directions API with MMM-MyCommute), you most likely already have a project.
+```js
+{
+  module: "MMM-GoogleBirthdaysProvider",
+  config: { show: true, apiUrl: "https://config.exemple.fr", deviceId: "12", googleLink: "tasks calendar birthdays@1a2b3c4d",
+            agendas: [{ index: 1, id: "famille@group.calendar.google.com" }] }
+}
+```
 
-To enable the People API:
-1. Visit the [API Library](https://console.cloud.google.com/apis/library/people.googleapis.com) and click "Enable". Make sure you have the right project selected in the top menu.
+Le jeton du dispositif vient de `PI_TOKEN` ou de `config/device.token`, jamais de la configuration du module.
 
-After the API is enabled, you need to create credentials for the module.
-
-2. From the [Overview](https://console.cloud.google.com/apis/api/people.googleapis.com/overview) of the People API, select "Credentials" on the left.
-3. Click the button "Create credentials" and choose "OAuth client ID"
-4. Select "Other" and give the client a recognizable name, like "MMM-GoogleBirthdaysProvider"
-5. Click "Create"
-
-You should be redirected to the credentials overview
-
-6. Download the newly created credentials and set the file aside for now, you'll need it in a moment.
-
-## Installation
-
-1. In your `modules/` directory, `git clone https://github.com/PalatinCoder/MMM-GoogleBirthdaysProvider.git`
-2. `cd` in the new `MMM-GoogleBirthdaysProvider` directory
-3. `npm install --production` (note the production flag, so you don't get all the dev dependencies - you don't need them if you just want to use the module)
-4. Place the JSON file with the credentials (from step 6 above) in `google-api-credentials/credentials.json`
-5. Run `npm run token:generate` and follow the instructions. This will authorize your instance of the module against your GCP project and store an authorization token.
-6. Add the module to your `config.js`:
-   ```
-   {
-       module: "MMM-GoogleBirthdaysProvider",
-       config: {}
-   },
-   ```
-   Note: Don't give the module a position, as it doesn't render any DOM at all
-
-7. Add `http://localhost:8080/mmm-googlebirthdaysprovider` to your calendar URLs, something like this:
-   ```
-   (...)
-		{
-			module: "calendar",
-			position: "top_left",
-			config: {
-				calendars: [
-					{
-						url: 'http://localhost:8080/mmm-googlebirthdaysprovider',
-						symbol: 'birthday-cake',
-						color: '#f00'
-					}
-				]
-			}
-		}
-   (...)
-   ```
-8. *(optional)* If you want to see which birthday it is, set the following: 
-   <details><summary>Config Options</summary>
-   <p>
-   Set `displayRepeatingCountTitle` to `true` and set the suffix for the count in the `repeatingCountTitle` in the calendar's options, like so:
-
-   ```
-   (...)
-		{
-			module: "calendar",
-			position: "top_left",
-			config: {
-				displayRepeatingCountTitle: true,
-				calendars: [
-					{
-						url: 'http://localhost:8080/mmm-googlebirthdaysprovider',
-						symbol: 'birthday-cake',
-						repeatingCountTitle: "Birthday"
-						color: '#f00'
-					}
-				]
-			}
-		}
-   (...)
-   ```
-   </p>
-9. That's it, now have fun 😉
-
-## Known Limitations / Issues
-* Birthdays are only fetched once, when the node_helper is initialized. Should do that regularly
-* Birthdays which *don't have a year set* are automatically set to the current year (at the time of fetching the data). That means you won't see birthdays in January during December
-* By now, all birthday events are set to the current year, thus you won't see next year's birthdays untils new years day
-* Only one google account is supported
-* there is no pagination implemented for the data returned by Google People API. Thus, the maximum number of contacts available is 2000 (hard limit on google's side).
+Aucune dépendance npm (le `fetch` intégré à Node suffit).

@@ -1,3 +1,10 @@
+> **Version Symira (MMS ≥ 1.2.0)** : ce module n'utilise plus `credentials.json` ni `token.json`. Le propriétaire
+> connecte son compte Google dans l'Espace de configuration (section « Tâches ») ; le miroir demande à Config un accès
+> Google valable environ une heure (`GET /api/google-link/{id}/access-token`, avec son identifiant et son jeton de
+> dispositif), gardé en mémoire seulement. Options : `apiUrl` et `deviceId` (remplies par `config_base.js` de Config),
+> à défaut `API_URL` et `PI_ID` ; le jeton du dispositif vient de `PI_TOKEN` ou de `config/device.token`.
+> Les instructions d'origine ci-dessous ne s'appliquent plus à l'installation Symira.
+
 # MMM-Buller
 
 [MagicMirror MichMich](https://magicmirror.builders/) module to display messages or tasks leveraging google Tasks.

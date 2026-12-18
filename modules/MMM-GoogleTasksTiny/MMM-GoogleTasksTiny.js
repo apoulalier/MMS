@@ -1,250 +1,210 @@
-/* Magic Mirror
- * Module: MMM-Buller
- *
- * By da4throux
+/* MagicMirror
+ * Module : MMM-GoogleTasksTiny (fork de da4throux/MMM-Buller)
  * MIT Licensed.
+ *
+ * Affichage : un bloc par liste choisie dans Config, dans l'ordre de Config. Chaque bloc a pour titre le nom de la
+ * liste dans Google Tâches (avec son icône et sa couleur), puis au plus maxNumberOfTasksDisplayed tâches de CETTE
+ * liste (le maximum est par liste), triées par échéance (sans échéance : en dernier, dans l'ordre de Google).
+ * Taille du texte : option tableClass (xsmall, small, medium, large, xlarge), comme le calendrier et la météo.
  */
+
+const TASKS_SIZES = ["xsmall", "small", "medium", "large", "xlarge"];
 
 Module.register("MMM-GoogleTasksTiny", {
 
-  // Define module defaults
   defaults: {
-    debug: true, //console.log more things to help debugging
+    debug: false,
     list_template: {
-      type: "gTasks", // allow using other kind of data input later on
-      updateInterval: 1 * 60 * 1000 * 60 * 6, // every 6 hours
-      initialLoadDelay: 100, // start delay seconds
-      metaData: false, //true: leveraging metaData from the task
-      alwaysShowDueTask: true, //true: a due Task will always be shown on the mirror
+      type: "gTasks",
+      updateInterval: 6 * 60 * 60 * 1000, // 6 heures (Config écrit 15 min)
     },
-    maxNumberOfTasksDisplayed: 4,
-    updateDomFrequence: 20 * 1000, //20 seconds
+    maxNumberOfTasksDisplayed: 4, // par liste
+    tableClass: "small",
+    maxTitleLength: 40,
+    updateDomFrequence: 60 * 1000, // pour passer une tâche « en retard » sans attendre Google
   },
 
-  // Define required scripts.
   getStyles: function () {
-    return ["MMM-GoogleTasksTiny.css"]; //, "font-awesome.css" is version 4
+    return ["font-awesome.css", "MMM-GoogleTasksTiny.css"];
   },
 
-  // Define start sequence.
   start: function () {
-    var l, i;
     Log.info("Starting module: " + this.name);
-    this.config.infos = [];
-    if (!this.config.lists) {
-      this.config.lists = [];
-    }
-    if (this.config.debug) {
-      console.log('GoogleTasksTiny - lists to be used: ');
-      console.log(JSON.stringify(this.config.lists));
-    }
-    //all lists are based on the template (defined here), superseded by the default value (define in config), superseded by specific value
-    for (i = 0; i < this.config.lists.length; i++) {
-      this.config.infos[i] = {};
-      l = Object.assign(JSON.parse(JSON.stringify(this.config.list_template)),
-        JSON.parse(JSON.stringify(this.config.listDefault || {})),
-        JSON.parse(JSON.stringify(this.config.lists[i])));
-      l.id = i;
-      this.config.lists[i] = l;
-    }
-    this.sendSocketNotification('SET_CONFIG', this.config);
+    this.lists = [];
     this.loaded = false;
-    var self = this;
-    setInterval(function () {
-      self.caller = 'updateInterval';
-      self.updateDom();
-    }, this.config.updateDomFrequence);
+    this.googleProblem = null;
+    if (!Array.isArray(this.config.lists)) this.config.lists = [];
+    // Chaque liste : modèle, puis listDefault éventuel, puis réglages de la liste
+    this.config.lists = this.config.lists.map((list, i) => Object.assign(
+      {}, this.config.list_template, this.config.listDefault || {}, list, { id: i }
+    ));
+    this.sendSocketNotification("SET_CONFIG", this.config);
+    setInterval(() => this.updateDom(), this.config.updateDomFrequence);
   },
 
-  //  getHeader: function () {
-  //    var header = this.data.header;
-  //    return header;
-  //  },
-  // Add Task to an element (to simplify getDom)
-  getTaskRow: function (task) {
+  /** Taille choisie dans Config ; une valeur inconnue (réglage jamais enregistré : « {tasks-tableClass} ») → small */
+  sizeClass: function () {
+    return TASKS_SIZES.includes(this.config.tableClass) ? this.config.tableClass : "small";
+  },
 
-    var firstCell, secondCell, thirdCell, Cell4, listColor, row = document.createElement("tr");
+  maxPerList: function () {
+    const n = parseInt(this.config.maxNumberOfTasksDisplayed, 10);
+    return n > 0 ? n : this.defaults.maxNumberOfTasksDisplayed;
+  },
 
-    listColor = task.color ? 'color:' + task.color + ' !important' : false;
+  cut: function (text, max) {
+    text = String(text || "").trim();
+    return text.length > max ? text.substring(0, max - 1) + "…" : text;
+  },
 
-    firstCell = document.createElement("td");
-    firstCell.className = "align-left bright";
-    firstCell.innerHTML = '';
+  icon: function (className) {
+    const i = document.createElement("i");
+    i.className = String(className || "");
+    i.setAttribute("aria-hidden", "true");
+    return i;
+  },
 
-    secondCell = document.createElement("td");
-    secondCell.className = "align-left";
-    secondCell.innerHTML = '';
+  /** Échéance lisible : « Aujourd'hui », « Demain », sinon la date courte (Google ne donne que le jour) */
+  dueLabel: function (due) {
+    const day = String(due).substring(0, 10); // yyyy-mm-dd
+    const d = new Date(day + "T00:00:00");
+    if (isNaN(d)) return "";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((d - today) / 86400000);
+    if (diff === 0) return "Aujourd'hui";
+    if (diff === 1) return "Demain";
+    return d.toLocaleDateString(config.language || "fr", { day: "numeric", month: "short" });
+  },
 
-    thirdCell = document.createElement("td");
-    thirdCell.className = "align-right";
-    thirdCell.innerHTML = '';
+  isLate: function (due) {
+    const day = new Date(String(due).substring(0, 10) + "T00:00:00");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return !isNaN(day) && day < today;
+  },
 
-    Cell4 = document.createElement("td");
-    Cell4.className = "align-right";
-    Cell4.innerHTML = '';
+  getTaskRow: function (task, list) {
+    const row = document.createElement("tr");
+    row.className = "tasks-row";
 
-    if (task.icon) firstCell.innerHTML += '<i class="' + task.icon + '"></i>&nbsp';
-
-    // Vérifiez si task.title, task.notes et task.due sont définis
-    var taskTitle = task.title ? task.title : 'No Title';
-    var taskNotes = task.notes ? task.notes : '';
-    var taskDue = task.due ? new Date(task.due).toLocaleDateString() : '';
-
-    firstCell.innerHTML += taskTitle;
-
-    secondCell.innerHTML += taskNotes;
-    thirdCell.innerHTML += taskDue;
-
-    if (listColor) {
-      firstCell.setAttribute('style', listColor);
-      secondCell.setAttribute('style', listColor);
-      thirdCell.setAttribute('style', listColor);
-      Cell4.setAttribute('style', listColor);
+    const titleCell = document.createElement("td");
+    titleCell.className = "tasks-title bright";
+    titleCell.textContent = this.cut(task.title || "(sans titre)", this.config.maxTitleLength);
+    if (task.notes) {
+      const notes = document.createElement("span");
+      notes.className = "tasks-notes dimmed";
+      notes.textContent = " " + this.cut(task.notes, 30);
+      titleCell.appendChild(notes);
     }
 
-    if (task.late) {
-      Cell4.innerHTML += '&nbsp<i class="fas fa-exclamation"></i>';
-      thirdCell.className = "align-right bright";
-      thirdCell.setAttribute('style', 'color:red');
-      Cell4.setAttribute('style', 'color:red');
+    const dueCell = document.createElement("td");
+    dueCell.className = "tasks-due";
+    if (task.due) {
+      dueCell.textContent = this.dueLabel(task.due);
+      if (this.isLate(task.due)) {
+        dueCell.classList.add("tasks-late", "bright");
+        dueCell.appendChild(document.createTextNode(" "));
+        dueCell.appendChild(this.icon("fas fa-exclamation"));
+      }
     }
 
-    row.appendChild(firstCell);
-    row.appendChild(secondCell);
-    row.appendChild(thirdCell);
-    row.appendChild(Cell4);
+    if (list.color) titleCell.style.color = list.color;
+    row.appendChild(titleCell);
+    row.appendChild(dueCell);
     return row;
   },
 
-  getTaskRow: function (task) {
-  const row = document.createElement("tr");
+  /** Bloc d'une liste : son nom en titre, puis ses tâches */
+  getListBlock: function (list, data) {
+    const block = document.createElement("div");
+    block.className = "tasks-list";
 
-  const taskTitle = task.title ? task.title.substring(0, 30) : 'No Title';
-  const taskNotes = task.notes ? task.notes.substring(0, 30) : '';
-  const taskDue = task.due ? new Date(task.due).toLocaleDateString() : '';
-  const listColor = task.color ? `color:${task.color} !important` : null;
+    const header = document.createElement("header");
+    header.className = "module-header tasks-header";
+    if (list.icon) {
+      header.appendChild(this.icon(list.icon));
+      header.appendChild(document.createTextNode(" "));
+    }
+    header.appendChild(document.createTextNode(this.cut(list.label || data.title || "Tâches", 40)));
+    if (list.color) header.style.color = list.color;
+    block.appendChild(header);
 
-  // Cellules
-  const firstCell = document.createElement("td");
-  const secondCell = document.createElement("td");
-  const thirdCell = document.createElement("td");
-  const cell4 = document.createElement("td");
+    const tasks = (data.tasks || [])
+      .map((task, position) => ({ task, position }))
+      .sort((a, b) => {
+        if (a.task.due && b.task.due) return String(a.task.due).localeCompare(String(b.task.due)) || a.position - b.position;
+        if (a.task.due) return -1;
+        if (b.task.due) return 1;
+        return a.position - b.position;
+      })
+      .slice(0, this.maxPerList());
 
-  // Classes
-  firstCell.className = "align-left bright";
-  secondCell.className = "align-left";
-  thirdCell.className = "align-right";
-  cell4.className = "align-right";
-
-  // Contenu
-  if (task.icon) {
-    firstCell.innerHTML += `<i class="${task.icon}"></i>&nbsp;`;
-  }
-  firstCell.innerHTML += taskTitle;
-  secondCell.innerHTML = taskNotes;
-  thirdCell.innerHTML = taskDue;
-
-  // Couleur (si définie)
-  [firstCell, secondCell, thirdCell, cell4].forEach(cell => {
-    if (listColor) cell.setAttribute("style", listColor);
-  });
-
-  // Retard
-  if (task.late) {
-    cell4.innerHTML = `&nbsp;<i class="fas fa-exclamation"></i>`;
-    thirdCell.classList.add("bright");
-    [thirdCell, cell4].forEach(cell => {cell.setAttribute("style", "color:red");});
-  }  
-
-  // Ajout au tableau
-  row.appendChild(firstCell);
-  row.appendChild(secondCell);
-  row.appendChild(thirdCell);
-  row.appendChild(cell4);
-
-  return row;
-},
-
-  getDom: function () {
-    if (this.config.debug) {
-      console.log('Buller DOM refresh');
+    if (tasks.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "tasks-empty dimmed light";
+      empty.textContent = "Rien à faire";
+      block.appendChild(empty);
+      return block;
     }
 
-    const wrapper = document.createElement("div");
     const table = document.createElement("table");
-    wrapper.className = "buller";
-    table.className = "small";
-    wrapper.appendChild(table);
+    table.className = "tasks-table";
+    tasks.forEach(({ task }) => table.appendChild(this.getTaskRow(task, list)));
+    block.appendChild(table);
+    return block;
+  },
 
-    const lists = this.config.lists;
-    const now = new Date();
+  getDom: function () {
+    const wrapper = document.createElement("div");
+    wrapper.className = "tasks-tiny " + this.sizeClass();
 
     // Messages en français, lisibles par le propriétaire du miroir (pas de jargon technique).
     if (this.googleProblem) {
-      wrapper.className = "dimmed light small";
-      wrapper.textContent = this.googleProblem === "AUTH_MISSING"
-        ? "Compte Google non connecté : connectez-le depuis votre espace de configuration."
-        : "Google ne répond pas ou la connexion a expiré : reconnectez votre compte Google depuis votre espace de configuration.";
+      wrapper.classList.add("dimmed", "light");
+      const messages = {
+        AUTH_MISSING: "Compte Google non connecté : connectez-le depuis votre espace de configuration (section Tâches).",
+        SERVICE_INACTIVE: "Tâches indisponibles : abonnement suspendu.",
+        GOOGLE_ERROR: "Tâches indisponibles pour le moment : nouvel essai dans quelques minutes."
+      };
+      wrapper.textContent = messages[this.googleProblem] || messages.GOOGLE_ERROR;
       return wrapper;
     }
 
-    if (lists.length === 0) {
-      wrapper.className = "dimmed light small";
+    if (this.config.lists.length === 0) {
+      wrapper.classList.add("dimmed", "light");
       wrapper.textContent = "Aucune liste de tâches choisie : ajoutez-en depuis votre espace de configuration.";
       return wrapper;
     }
 
     if (!this.loaded) {
-      wrapper.innerHTML = "Chargement des tâches…";
-      wrapper.className = "dimmed light small";
+      wrapper.classList.add("dimmed", "light");
+      wrapper.textContent = "Chargement des tâches…";
       return wrapper;
     }
 
-    const todayISO = new Date().toISOString().split("T")[0]; // yyyy-mm-dd
-    const allTasks = lists.flatMap((list, i) => {
-      const tasks = this.infos[i] || [];
-      return tasks.map(task => ({
-        ...task,             // déstructure les props de task directement
-        orderTaskDue: task.due || todayISO, // date du jour par défaut si undefined
-        icon: list.icon,
-        late: Date.parse(task.due) < now ? true : false,
-        color: list.color,
-      }));
-    });
-
-    // Étape 2 : Trier toutes les tâches par date d'échéance
-    allTasks.sort((a, b) => new Date(a.orderTaskDue) - new Date(b.orderTaskDue));
-
-    // Étape 3 : Afficher les tâches
-    let nbOfTasksDisplayed = 0;
-    allTasks.forEach(task => {
-      if (nbOfTasksDisplayed < this.config.maxNumberOfTasksDisplayed) {
-        table.appendChild(this.getTaskRow(task));
-        nbOfTasksDisplayed++;
-      }
+    this.config.lists.forEach((list) => {
+      const data = this.lists[list.id];
+      if (data && data.unavailable) return; // liste d'un compte déconnecté ou supprimée : rien plutôt qu'un bloc vide
+      wrapper.appendChild(this.getListBlock(list, data || {}));
     });
     return wrapper;
   },
 
   socketNotificationReceived: function (notification, payload) {
-    var now = new Date();
-    this.caller = notification;
     switch (notification) {
       case "AUTH_MISSING":
+      case "SERVICE_INACTIVE":
       case "GOOGLE_ERROR":
         this.googleProblem = notification;
         this.updateDom();
         break;
       case "DATA":
         this.googleProblem = null;
-        this.infos = payload;
-        if (!this.loaded) {
-          this.loaded = true;
-        }
+        this.lists = (payload && payload.lists) || {};
+        this.loaded = true;
         this.updateDom();
-        if (this.config.debug) {
-          console.log(this.infos);
-        }
+        if (this.config.debug) console.log("[MMM-GoogleTasksTiny]", this.lists);
         break;
     }
   }

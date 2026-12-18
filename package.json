@@ -95,7 +95,7 @@
 		"moment-timezone": "^0.6.0",
 		"node-ical": "^0.22.1",
 		"nunjucks": "^3.2.4",
-		"pm2": "^6.0.14",
+		"pm2": "^7.1.4",
 		"socket.io": "^4.8.3",
 		"suncalc": "^1.9.0",
 		"systeminformation": "^5.28.2",
@@ -117,7 +117,7 @@
 		"jsdom": "^27.4.0",
 		"lint-staged": "^16.2.7",
 		"markdownlint-cli2": "^0.20.0",
-		"playwright": "^1.57.0",
+		"playwright": "^1.66.0",
 		"prettier": "^3.7.4",
 		"prettier-plugin-jinja-template": "^2.1.0",
 		"stylelint": "^16.26.1",
@@ -126,9 +126,12 @@
 		"vitest": "^4.0.16"
 	},
 	"optionalDependencies": {
-		"electron": "^39.2.7"
+		"electron": "^45.7.0"
 	},
 	"engines": {
 		"node": ">=22.21.1 <23 || >=24"
+	},
+	"overrides": {
+		"semver": "^7.8.6"
 	}
 }
