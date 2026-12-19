@@ -14,6 +14,15 @@ body {
   height:75vh;
 }
 
+/* Régions pleine largeur (bandeaux, « Au milieu », « Au centre, vers le haut / le bas ») : le cadre a une largeur
+   fixe, le text-align: center de la région ne le centre pas. Sans ces marges, il restait collé à gauche. */
+.region.bar .mmm-ncp-wrapper,
+.region.third .mmm-ncp-wrapper,
+.region.middle.center .mmm-ncp-wrapper {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 /* Two image layers for smooth crossfade */
 .mmm-ncp-layer {
   position: absolute;
