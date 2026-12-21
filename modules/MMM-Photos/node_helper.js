@@ -20,6 +20,9 @@ try {
 
 const AXIOS_TIMEOUT = 60000;
 const MAX_RETRY_COUNT = 1;
+// Message affiché sur le miroir quand Nextcloud est choisi mais que le miroir n'est pas encore relié à un compte
+const NEXTCLOUD_NOT_LINKED = "Photos Nextcloud : ce miroir n'est pas encore relié à un compte Nextcloud. "
+  + "L'administrateur doit lancer l'autorisation (node setup_oauth.js dans modules/MMM-Photos).";
 const MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024; // source "database" : taille maximale d'une photo téléchargée
 
 module.exports = NodeHelper.create({
@@ -64,7 +67,8 @@ module.exports = NodeHelper.create({
     } catch (err) {
       console.error("[MMM-Photos] Impossible de charger les tokens :", err.message);
       console.error("[MMM-Photos] Exécute le script setup_oauth.js !");
-      this.sendSocketNotification("AUTH_ERROR", "Tokens introuvables. Exécute : node setup_oauth.js");
+      this.tokens = null;
+      this.sendSocketNotification("AUTH_ERROR", NEXTCLOUD_NOT_LINKED);
     }
   },
 
@@ -652,10 +656,9 @@ _fromExifDate: function(exifStr) {
   },
 
   doSync: async function (isRetry) {
-    if (!this.tokens) {
-      this.sendSocketNotification("AUTH_ERROR", "No token.");
-      return;
-    }
+    // Pas encore relié à Nextcloud : on relit tokens.json (l'autorisation a pu être faite depuis le démarrage)
+    if (!this.tokens) this.loadTokens();
+    if (!this.tokens) return; // loadTokens a déjà affiché le message
 
     try {
       if (!isRetry) {
@@ -709,7 +712,7 @@ _fromExifDate: function(exifStr) {
           await this.refreshAccessToken();
           await this.doSync(true);
         } catch (refreshErr) {
-          this.sendSocketNotification("AUTH_ERROR", "Echec du rafraîchissement du token. Relance : node setup_oauth.js");
+          this.sendSocketNotification("AUTH_ERROR", "Photos Nextcloud : la connexion au compte Nextcloud a expiré. L'administrateur doit relier à nouveau le miroir (node setup_oauth.js dans modules/MMM-Photos).");
         }
       }
     }
