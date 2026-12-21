@@ -12,8 +12,6 @@ Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et n
 Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
 - `config/config.js`
-- `config/GoogleToken/credentials.json` et `config/GoogleToken/token.json` : plus utilisés depuis MMS 1.3.0 (tâches et
-  anniversaires passent par la liaison Google de Config) ; seulement pour une ancienne installation
 - `config/device.token` (source « database » de MMM-Photos, ou variable `PI_TOKEN`)
 - `modules/MMM-Photos/tokens.json` (source « nextcloud ») et son dossier `cache/`
 

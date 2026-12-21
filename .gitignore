@@ -80,10 +80,6 @@ Temporary Items
 /config/*
 !/config/config.js.sample
 !/config/premiere-config.js
-!/config/GoogleToken/
-/config/GoogleToken/*
-!/config/GoogleToken/generate_token_v2.js
-!/config/GoogleToken/google_auth.json
 
 # Never commit secrets (Google OAuth credentials, tokens, keys), wherever they are.
 credentials*.json
