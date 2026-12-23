@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.13.1
+
+- Compte à rebours (1.13.0), corrections de la 1.12.4 et rappels de la 1.12.3 réunis dans une même version.
+
 ## 1.13.0
 
 - **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
