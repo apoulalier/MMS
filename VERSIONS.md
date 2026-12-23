@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.12.2
+
+- Actualités : les rubriques d'un texte long se suivent sans retour à la ligne, leur nom en gras.
+
 ## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
