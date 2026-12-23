@@ -384,7 +384,8 @@ Module.register("calendar", {
 				}
 			}
 
-			titleWrapper.innerHTML = CalendarUtils.shorten(transformedTitle, this.config.maxTitleLength, this.config.wrapEvents, this.config.maxTitleLines) + repeatingCountTitle;
+			// Texte, jamais du HTML : le titre vient d'un agenda que d'autres personnes peuvent remplir
+			CalendarUtils.setText(titleWrapper, CalendarUtils.shorten(transformedTitle, this.config.maxTitleLength, this.config.wrapEvents, this.config.maxTitleLines) + repeatingCountTitle);
 
 			const titleClass = this.titleClassForUrl(event.url);
 
@@ -571,7 +572,7 @@ Module.register("calendar", {
 					descCell.colSpan = "2";
 
 					const transformedTitle = CalendarUtils.titleTransform(event.location, this.config.locationTitleReplace);
-					descCell.innerHTML = CalendarUtils.shorten(transformedTitle, this.config.maxLocationTitleLength, this.config.wrapLocationEvents, this.config.maxEventTitleLines);
+					CalendarUtils.setText(descCell, CalendarUtils.shorten(transformedTitle, this.config.maxLocationTitleLength, this.config.wrapLocationEvents, this.config.maxEventTitleLines));
 					locationRow.appendChild(descCell);
 
 					wrapper.appendChild(locationRow);

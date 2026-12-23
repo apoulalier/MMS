@@ -2,6 +2,16 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.8.2
+
+- **Sécurité** : le titre et le lieu d'un événement s'affichent comme du texte (un titre contenant du HTML exécutait du
+  code dans la page du miroir), de même que l'album et le lieu des photos.
+- **Sécurité** : `config/device.token` et les fichiers `tokens.json` ne sont plus servis par le serveur du miroir.
+- Photos : la ville est cherchée dans une liste locale (`modules/MMM-Photos/villes.tsv.gz`, GeoNames, CC BY 4.0). Les
+  coordonnées GPS ne sont plus envoyées à OpenStreetMap. Les photos déjà en cache gardent leur lieu.
+- `domutils` 4.1 : corrige trois alertes npm (un flux d'actualités piégé pouvait bloquer le miroir).
+- `mm-check.sh` se lance tout seul sur GitHub pour chaque PR.
+
 ## 1.1.2
 
 - Mise à jour sans Internet : plus d'attente sans fin. Le miroir vérifie qu'Internet répond avant de commencer
