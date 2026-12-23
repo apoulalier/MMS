@@ -1,0 +1,13 @@
+.rappels-item {
+  display: inline-block;
+  margin: 0 0.3em;
+  white-space: nowrap;
+}
+
+.rappels-item .fas {
+  margin-right: 0.4em;
+}
+
+.rappels-holiday {
+  color: #e67e22;
+}
