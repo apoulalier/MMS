@@ -1,3 +1,5 @@
+/* global newsfeedPages */
+
 Module.register("newsfeed", {
 	// Default module config.
 	defaults: {
@@ -19,6 +21,7 @@ Module.register("newsfeed", {
 		wrapDescription: true,
 		truncDescription: true,
 		lengthDescription: 400,
+		descriptionLines: 0, // 0 = whole text at once; otherwise lines per page, long descriptions being split into pages
 		hideLoading: false,
 		reloadInterval: 5 * 60 * 1000, // every 5 minutes
 		updateInterval: 10 * 1000,
@@ -46,7 +49,7 @@ Module.register("newsfeed", {
 
 	// Define required scripts.
 	getScripts () {
-		return ["moment.js"];
+		return ["moment.js", this.file("pages.js")];
 	},
 
 	//Define required styles.
@@ -74,6 +77,7 @@ Module.register("newsfeed", {
 		this.error = null;
 		this.activeItem = 0;
 		this.scrollPosition = 0;
+		this.paged = null; // pages of the active item, see getPaged()
 
 		this.registerFeeds();
 
@@ -152,8 +156,59 @@ Module.register("newsfeed", {
 			title: item.title,
 			url: this.getActiveItemURL(),
 			description: item.description,
+			paged: this.getPaged(),
 			items: items
 		};
+	},
+
+	/**
+	 * Tells whether long descriptions are split into pages.
+	 * @returns {boolean} True if they are.
+	 */
+	isPaging () {
+		return this.config.descriptionLines > 0 && this.config.showDescription && !this.config.showAsList;
+	},
+
+	/**
+	 * Returns the pages of the active item, measured once per item in the space the module really has.
+	 * @returns {object|null} The pages, their durations and the index of the current one; null without paging.
+	 */
+	getPaged () {
+		const item = this.newsItems[this.activeItem];
+		if (!this.isPaging() || !item) return null;
+		if (this.paged?.hash !== item.hash) {
+			const pages = this.measurePages(item.paragraphs);
+			this.paged = { hash: item.hash, pages, durations: newsfeedPages.pageDurations(pages, this.config.updateInterval), index: 0 };
+		}
+		return this.paged;
+	},
+
+	/**
+	 * Splits paragraphs into pages, using an invisible copy of the description placed in the module.
+	 * @param {object[]} paragraphs The paragraphs of the item.
+	 * @returns {object[][]} The pages.
+	 */
+	measurePages (paragraphs) {
+		const content = document.querySelector(`#${this.identifier} .module-content`);
+		if (!content) return [paragraphs];
+
+		const probe = document.createElement("div");
+		probe.className = "newsfeed-desc small light";
+		probe.style.visibility = "hidden";
+		content.appendChild(probe);
+		const maxHeight = this.config.descriptionLines * parseFloat(getComputedStyle(probe).lineHeight) + 1;
+
+		const fits = (blocks) => {
+			probe.replaceChildren(...blocks.map((block) => {
+				const line = document.createElement("div");
+				line.textContent = block.heading ? `${block.heading} : ${block.text}` : block.text;
+				return line;
+			}));
+			return probe.offsetHeight <= maxHeight;
+		};
+		const pages = newsfeedPages.toPages(paragraphs, fits);
+		probe.remove();
+		return pages;
 	},
 
 	getActiveItemURL () {
@@ -230,37 +285,18 @@ Module.register("newsfeed", {
 		newsItems.forEach((item) => {
 			//Remove selected tags from the beginning of rss feed items (title or description)
 			if (this.config.removeStartTags === "title" || this.config.removeStartTags === "both") {
-				for (let startTag of this.config.startTags) {
-					if (item.title.slice(0, startTag.length) === startTag) {
-						item.title = item.title.slice(startTag.length, item.title.length);
-					}
-				}
+				item.title = this.removeTags(item.title, this.config.startTags, "start");
 			}
 
-			if (this.config.removeStartTags === "description" || this.config.removeStartTags === "both") {
-				if (this.isShowingDescription) {
-					for (let startTag of this.config.startTags) {
-						if (item.description.slice(0, startTag.length) === startTag) {
-							item.description = item.description.slice(startTag.length, item.description.length);
-						}
-					}
-				}
+			if (this.isShowingDescription && (this.config.removeStartTags === "description" || this.config.removeStartTags === "both")) {
+				this.removeDescriptionTags(item, this.config.startTags, "start");
 			}
 
 			//Remove selected tags from the end of rss feed items (title or description)
 			if (this.config.removeEndTags) {
-				for (let endTag of this.config.endTags) {
-					if (item.title.slice(-endTag.length) === endTag) {
-						item.title = item.title.slice(0, -endTag.length);
-					}
-				}
-
+				item.title = this.removeTags(item.title, this.config.endTags, "end");
 				if (this.isShowingDescription) {
-					for (let endTag of this.config.endTags) {
-						if (item.description.slice(-endTag.length) === endTag) {
-							item.description = item.description.slice(0, -endTag.length);
-						}
-					}
+					this.removeDescriptionTags(item, this.config.endTags, "end");
 				}
 			}
 		});
@@ -280,6 +316,51 @@ Module.register("newsfeed", {
 		}
 
 		this.newsItems = newsItems;
+
+		// The item being shown page by page may have moved in the list.
+		if (this.paged) {
+			const index = newsItems.findIndex((item) => item.hash === this.paged.hash);
+			if (index >= 0) this.activeItem = index;
+		}
+	},
+
+	/**
+	 * Removes the given tags from the start or the end of a text, in any order. Spaces and « | » between tags go too.
+	 * @param {string} text The text.
+	 * @param {string[]} tags The tags to remove.
+	 * @param {string} side "start" or "end".
+	 * @returns {string} The text without the tags.
+	 */
+	removeTags (text, tags, side) {
+		const atStart = side === "start";
+		const isSeparator = (char) => char === "|" || (/\s/).test(char);
+		let result = text;
+		for (;;) {
+			let from = 0;
+			let to = result.length;
+			while (atStart && from < to && isSeparator(result[from])) from++;
+			while (!atStart && to > from && isSeparator(result[to - 1])) to--;
+			const trimmed = result.slice(from, to);
+			const tag = tags.find((tag) => tag && (atStart ? trimmed.startsWith(tag) : trimmed.endsWith(tag)));
+			if (!tag) return result === text ? text : trimmed;
+			result = atStart ? trimmed.slice(tag.length) : trimmed.slice(0, -tag.length);
+		}
+	},
+
+	/**
+	 * Removes tags from the description of an item, and from its paragraphs.
+	 * @param {object} item The news item.
+	 * @param {string[]} tags The tags to remove.
+	 * @param {string} side "start" or "end".
+	 */
+	removeDescriptionTags (item, tags, side) {
+		item.description = this.removeTags(item.description, tags, side);
+		const paragraph = item.paragraphs?.at(side === "start" ? 0 : -1);
+		if (paragraph) {
+			const part = side === "start" && paragraph.heading ? "heading" : "text";
+			paragraph[part] = this.removeTags(paragraph[part], tags, side);
+			if (!paragraph.text) item.paragraphs.splice(item.paragraphs.indexOf(paragraph), 1);
+		}
 	},
 
 	/**
@@ -324,6 +405,11 @@ Module.register("newsfeed", {
 		// #2638 Clear timer if it already exists
 		if (this.timer) clearInterval(this.timer);
 
+		if (this.isPaging()) {
+			this.scheduleNextPage();
+			return;
+		}
+
 		this.timer = setInterval(() => {
 
 			/*
@@ -352,6 +438,35 @@ Module.register("newsfeed", {
 				this.sendNotification("NEWS_FEED", { items: this.newsItems });
 			}
 		}, this.config.updateInterval);
+	},
+
+	/**
+	 * Schedules the next page of the active item or, after its last page, the next item.
+	 */
+	scheduleNextPage () {
+		if (this.activeItem >= this.newsItems.length) this.activeItem = 0;
+		const paged = this.getPaged();
+		this.timer = setTimeout(() => {
+			const shown = this.newsItems[this.activeItem];
+			// If the item was replaced meanwhile, the one now at its place is shown from its first page.
+			if (paged && shown?.hash === paged.hash) {
+				if (paged.index < paged.pages.length - 1) {
+					paged.index++;
+				} else {
+					this.activeItem = (this.activeItem + 1) % this.newsItems.length;
+					paged.index = 0;
+				}
+			}
+			// Nothing to animate when the only item has a single page.
+			if (this.newsItems.length !== 1 || !paged || paged.pages.length > 1 || shown?.hash !== paged.hash) {
+				this.updateDom(this.config.animationSpeed);
+			}
+
+			if (this.config.broadcastNewsFeeds) {
+				this.sendNotification("NEWS_FEED", { items: this.newsItems });
+			}
+			this.scheduleNextPage();
+		}, paged ? paged.durations[paged.index] : this.config.updateInterval);
 	},
 
 	resetDescrOrFullArticleAndTimer () {

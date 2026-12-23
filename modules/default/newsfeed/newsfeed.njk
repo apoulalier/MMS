@@ -60,7 +60,19 @@
     </ul>
   {% else %}
     <div>
-      {% if (config.showSourceTitle and sourceTitle) or config.showPublishDate %}
+      {% if paged %}
+        <div class="newsfeed-source light small dimmed">
+          {% if sourceTitle and config.showSourceTitle %}
+            {{ escapeText(sourceTitle, config.dangerouslyDisableAutoEscaping) }}{% if config.showPublishDate %},&nbsp;{% endif %}
+          {% endif %}
+          {% if config.showPublishDate %}{{ publishDate }}{% endif %}
+          {% if paged.pages.length > 1 %}
+            {% if (sourceTitle and config.showSourceTitle) or config.showPublishDate %}·{% endif %}
+            <span class="newsfeed-page">{{ paged.index + 1 }}/{{ paged.pages.length }}</span>
+          {% endif %}
+          &nbsp;
+        </div>
+        {% elseif (config.showSourceTitle and sourceTitle) or config.showPublishDate %}
         <div class="newsfeed-source light small dimmed">
           {% if sourceTitle and config.showSourceTitle %}
             {{ escapeText(sourceTitle, config.dangerouslyDisableAutoEscaping) }}{% if config.showPublishDate %},&nbsp;{% else %}:{% endif %}
@@ -69,7 +81,16 @@
         </div>
       {% endif %}
       <div class="newsfeed-title bright medium light{{ ' no-wrap' if not config.wrapTitle }}">{{ escapeTitle(title, url, config.dangerouslyDisableAutoEscaping, config.showTitleAsUrl) }}</div>
-      {% if config.showDescription %}
+      {% if paged %}
+        <div class="newsfeed-desc small light" style="min-height: calc({{ config.descriptionLines }} * 1lh)">
+          {% for block in paged.pages[paged.index] %}
+            <div>
+              {% if block.heading %}<span class="newsfeed-heading bright">{{ block.heading }} :</span>{% endif %}
+              {{ escapeText(block.text, config.dangerouslyDisableAutoEscaping) }}
+            </div>
+          {% endfor %}
+        </div>
+        {% elseif config.showDescription %}
         <div class="newsfeed-desc small light{{ ' no-wrap' if not config.wrapDescription }}">
           {% if config.truncDescription %}
             {{ escapeText(description | truncate(config.lengthDescription) , config.dangerouslyDisableAutoEscaping) }}
