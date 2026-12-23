@@ -2,6 +2,12 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.9.1
+
+- **Apparence** : espace entre les modules réglable dans Config (2.0.1) ; le contraste du texte n'est plus un réglage.
+- **Taille du module** (agenda, prévisions, météo horaire, tâches, Atmoce) : cinq tailles régulières, 12, 15, 20, 25 et
+  30 px (avant : 15, 15, 30, 65 et 75). « Petit », le choix par défaut, ne change pas.
+
 ## 1.9.0
 
 - **Mot de la famille** : le module compliments affiche les messages datés réglés dans Config, à la place des compliments
