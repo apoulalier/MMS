@@ -28,7 +28,7 @@
  * - Sans connexion Internet (vérifiée côté serveur toutes les 30 s) : « Pas de connexion Internet »
  *   en bas à gauche, jusqu'au retour de la connexion.
  *
- * - Apparence choisie dans Config (taille et contraste du texte, couleur des titres, marge) : voir apparence.js.
+ * - Apparence choisie dans Config (taille du texte, couleur des titres, marge, espace entre les modules) : voir apparence.js.
  *
  * Ce module n'a pas de position : il ne prend aucune place à l'écran.
  */
@@ -53,7 +53,7 @@ Module.register("MMM-ConfigSplash", {
 		// true uniquement dans config/premiere-config.js : repère de la configuration de départ
 		// (affiche l'étape 3 même si l'état du serveur n'est pas encore connu).
 		premiereConfig: false,
-		// Choix de la section « Apparence » de Config : { taille, contraste, accent, marge } (voir apparence.js)
+		// Choix de la section « Apparence » de Config : { taille, accent, marge, espace } (voir apparence.js)
 		apparence: {}
 	},
 
