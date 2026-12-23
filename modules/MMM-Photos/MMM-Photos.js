@@ -107,6 +107,8 @@ Module.register("MMM-Photos", {
   socketNotificationReceived: function (notification, payload) {
     if (notification === "PHOTOS_UPDATED") {
       Log.info("[MMM-Photos] " + payload.length + " photos update.");
+      // Une erreur affichée a remplacé les photos à l'écran : repartir comme au premier envoi
+      if (this.errorMessage) this.currentIndex = -1;
       this.errorMessage = null;
       this.photos = payload;
 
@@ -132,6 +134,7 @@ Module.register("MMM-Photos", {
     if (notification === "AUTH_ERROR") {
       Log.error("[MMM-Photos] Auth error: " + payload);
       this.errorMessage = payload;
+      if (this.rotationTimer) { clearInterval(this.rotationTimer); this.rotationTimer = null; }
       this.updateDom();
     }
   },

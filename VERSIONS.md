@@ -2,6 +2,13 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.12.1
+
+- **Mises à jour** : un miroir débranché pendant l'installation la reprend à son retour (avec Config 2.4.0), au lieu de rester
+  arrêté. Après 3 interruptions, il remet la version d'avant.
+- Photos : après une erreur de connexion, le diaporama repart dès que les photos reviennent.
+- Horloges du monde : le nom saisi est toujours affiché comme du texte.
+
 ## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
