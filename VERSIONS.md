@@ -2,12 +2,21 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.12.1
+## 1.12.4
 
 - **Mises à jour** : un miroir débranché pendant l'installation la reprend à son retour (avec Config 2.4.0), au lieu de rester
   arrêté. Après 3 interruptions, il remet la version d'avant.
 - Photos : après une erreur de connexion, le diaporama repart dès que les photos reviennent.
 - Horloges du monde : le nom saisi est toujours affiché comme du texte.
+
+## 1.12.3
+
+- **Rappels** : un rappel par ligne, sous un titre avec sa barre comme les autres modules (« Rappels de demain »,
+  « Rappels du lundi 28 décembre »).
+
+## 1.12.2
+
+- Actualités : les rubriques d'un texte long se suivent sans retour à la ligne, leur nom en gras.
 
 ## 1.12.0
 
