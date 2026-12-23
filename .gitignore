@@ -63,6 +63,7 @@ Temporary Items
 !/modules/MMM-GoogleBirthdaysProvider
 !/modules/MMM-Worldclock
 !/modules/MMM-ConfigSplash
+!/modules/MMM-Atmoce
 # Runtime files written by the modules (tokens, photo cache).
 /modules/*/cache/
 /modules/*/tokens.json
