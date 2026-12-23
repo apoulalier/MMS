@@ -4,7 +4,7 @@
  * Un choix absent ou inconnu ne change rien : l'apparence habituelle reste.
  */
 (function (root) {
-	const TAILLES = { grande: "24px", "tres-grande": "28px" };
+	const TAILLES = { petite: "17px", grande: "24px", "tres-grande": "28px" };
 	const MARGES = { serree: "8px", large: "50px" };
 	const ESPACES = { serre: "15px", large: "50px" }; // hauteur entre deux modules
 
