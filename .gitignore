@@ -65,6 +65,7 @@ Temporary Items
 !/modules/MMM-ConfigSplash
 !/modules/MMM-Atmoce
 !/modules/MMM-Rappels
+!/modules/MMM-Vigilance
 !/modules/MMM-CompteARebours
 # Runtime files written by the modules (tokens, photo cache).
 /modules/*/cache/
