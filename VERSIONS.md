@@ -2,7 +2,7 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.11.0
+## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
   rubrique ou à la fin d'une phrase, chacune le temps de la lire ; les autres modules ne bougent plus.

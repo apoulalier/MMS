@@ -67,7 +67,7 @@
           {% endif %}
           {% if config.showPublishDate %}{{ publishDate }}{% endif %}
           {% if paged.pages.length > 1 %}
-            {% if (sourceTitle and config.showSourceTitle) or config.showPublishDate %}·{% endif %}
+            {% if (sourceTitle and config.showSourceTitle) or config.showPublishDate %}&nbsp;·&nbsp;{% endif %}
             <span class="newsfeed-page">{{ paged.index + 1 }}/{{ paged.pages.length }}</span>
           {% endif %}
           &nbsp;
