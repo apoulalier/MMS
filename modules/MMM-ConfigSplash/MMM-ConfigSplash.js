@@ -1,4 +1,4 @@
-/* global Module, Log, io, config */
+/* global Module, Log, io, config, variablesApparence */
 
 /*
  * MMM-ConfigSplash
@@ -28,6 +28,8 @@
  * - Sans connexion Internet (vérifiée côté serveur toutes les 30 s) : « Pas de connexion Internet »
  *   en bas à gauche, jusqu'au retour de la connexion.
  *
+ * - Apparence choisie dans Config (taille et contraste du texte, couleur des titres, marge) : voir apparence.js.
+ *
  * Ce module n'a pas de position : il ne prend aucune place à l'écran.
  */
 Module.register("MMM-ConfigSplash", {
@@ -50,7 +52,13 @@ Module.register("MMM-ConfigSplash", {
 		totalSteps: 3, // 1 Connexion au réseau, 2 Activation, 3 Configuration
 		// true uniquement dans config/premiere-config.js : repère de la configuration de départ
 		// (affiche l'étape 3 même si l'état du serveur n'est pas encore connu).
-		premiereConfig: false
+		premiereConfig: false,
+		// Choix de la section « Apparence » de Config : { taille, contraste, accent, marge } (voir apparence.js)
+		apparence: {}
+	},
+
+	getScripts () {
+		return [this.file("apparence.js")];
 	},
 
 	// Phases de la connexion au réseau pendant lesquelles l'écran reste affiché.
@@ -58,6 +66,9 @@ Module.register("MMM-ConfigSplash", {
 	PHASES_RESEAU: ["recherche", "point-acces", "connexion", "demarrage", "erreur"],
 
 	start () {
+		for (const [nom, valeur] of Object.entries(variablesApparence(this.config.apparence))) {
+			document.documentElement.style.setProperty(nom, valeur);
+		}
 		window.mmSplashManaged = true; // désactive le filet de sécurité d'index.html
 		this.serverLost = false;
 		this.modulesReady = false;

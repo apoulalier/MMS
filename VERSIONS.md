@@ -8,6 +8,7 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
   ces jours-là (Config 1.34.0).
 - **MMM-Rappels** (nouveau) : rappelle ce qui revient régulièrement (poubelles, cantine…) la veille à partir de midi et le
   jour même, et signale un jour férié (France, Belgique).
+- **Apparence** réglée dans Config : taille et contraste du texte, couleur des titres, marge autour de l'écran.
 - **Sécurité** : le titre et le lieu d'un événement s'affichent comme du texte (un titre contenant du HTML exécutait du
   code dans la page du miroir), de même que l'album et le lieu des photos.
 - **Sécurité** : `config/device.token` et les fichiers `tokens.json` ne sont plus servis par le serveur du miroir.

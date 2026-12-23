@@ -18,6 +18,8 @@
 - Les étapes 2 et 3 viennent de `config/miroir-etat.json`, écrit par `getconfigmm.sh` (dépôt Config) à chaque passage
   (`claimed`, `configured`, `serial`, `activationUrl`, `configUrl`). Sans ce fichier, seule l'option
   `premiereConfig: true` (mise dans `premiere-config.js`) affiche le bandeau de l'étape 3.
+- **Apparence** : l'option `apparence` (`taille`, `contraste`, `accent`, `marge`), remplie par la section « Apparence » de
+  Config, change la taille et le contraste du texte, la couleur des titres et la marge (`apparence.js`).
 - **Quand le serveur redémarre** : « Mise à jour de la configuration », puis la page se recharge toute seule quand le serveur revient.
 
 Pour que la fenêtre reste ouverte pendant le redémarrage, le serveur et l'affichage doivent tourner
