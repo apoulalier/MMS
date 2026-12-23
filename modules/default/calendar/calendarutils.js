@@ -83,6 +83,20 @@ const CalendarUtils = {
 	},
 
 	/**
+	 * Affiche un texte produit par shorten() : ses « <br> » deviennent des retours à la ligne, tout le reste est du
+	 * texte. Aucun HTML venu d'un agenda n'est donc interprété.
+	 * @param {HTMLElement} element Élément à remplir
+	 * @param {string} text Texte, avec des « <br> » éventuels
+	 */
+	setText (element, text) {
+		element.textContent = "";
+		text.split("<br>").forEach((line, i) => {
+			if (i > 0) element.appendChild(document.createElement("br"));
+			element.appendChild(document.createTextNode(line));
+		});
+	},
+
+	/**
 	 * Transforms the title of an event for usage.
 	 * Replaces parts of the text as defined in config.titleReplace.
 	 * @param {string} title The title to transform.

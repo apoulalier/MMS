@@ -32,6 +32,12 @@
 .newsfeed .newsfeed-desc {
   color: #ccc;
   font-weight: 400;
-  font-size: 18px;
+  font-size: 0.9rem;
   line-height: 1.35;
+}
+
+/* Titres des modules : couleur choisie dans Config (section « Apparence »), sinon celle du texte */
+header {
+  color: var(--color-accent, var(--color-text));
+  line-height: 0.75rem;
 }

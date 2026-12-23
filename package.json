@@ -74,6 +74,10 @@
 		"*.js": "eslint --fix",
 		"*.css": "stylelint --fix"
 	},
+	"overrides": {
+		"domutils": "^4.1.2",
+		"semver": "^7.8.6"
+	},
 	"dependencies": {
 		"@fontsource/roboto": "^5.2.9",
 		"@fontsource/roboto-condensed": "^5.2.8",
@@ -129,8 +133,5 @@
 	},
 	"engines": {
 		"node": ">=22.21.1 <23 || >=24"
-	},
-	"overrides": {
-		"semver": "^7.8.6"
 	}
 }

@@ -1,4 +1,4 @@
-const { cors, getUserAgent } = require("#server_functions");
+const { blockSecretFiles, cors, getUserAgent } = require("#server_functions");
 
 describe("server_functions tests", () => {
 	describe("The cors method", () => {
@@ -158,6 +158,25 @@ describe("server_functions tests", () => {
 			global.config.userAgent = () => "Mozilla/5.0 (Bar)";
 			userAgent = getUserAgent();
 			expect(userAgent).toBe("Mozilla/5.0 (Bar)");
+		});
+	});
+
+	describe("The blockSecretFiles middleware", () => {
+		const check = (path) => {
+			const res = { sendStatus: vi.fn() };
+			const next = vi.fn();
+			blockSecretFiles({ path }, res, next);
+			return next.mock.calls.length ? "servi" : res.sendStatus.mock.calls[0][0];
+		};
+
+		it("refuse les fichiers de secrets, même avec une adresse déguisée", () => {
+			const secrets = "/config/device.token /config/%64evice.token /config/./device.token //config//device.token /config/device.token/ /config/device.token.tmp /modules/MMM-Photos/tokens.json";
+			expect(secrets.split(" ").map(check)).toEqual(Array(7).fill(404));
+			expect(check("/config/%")).toBe(400);
+		});
+
+		it("laisse passer le reste", () => {
+			expect("/ /config/config.js /modules/MMM-Photos/cache/db-1.jpg".split(" ").map(check)).toEqual(Array(3).fill("servi"));
 		});
 	});
 });

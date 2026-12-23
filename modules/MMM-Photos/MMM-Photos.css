@@ -104,7 +104,7 @@ body {
 
 #GPHOTO_INFO .infoText {
   float:right;
-  font-size:14px;
+  font-size:0.7rem;
   line-height:120%;
   color:#FFF;
 }

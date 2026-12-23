@@ -6,7 +6,7 @@ const express = require("express");
 const helmet = require("helmet");
 const socketio = require("socket.io");
 const Log = require("logger");
-const { cors, getConfig, getHtml, getVersion, getStartup, getEnvVars } = require("#server_functions");
+const { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars } = require("#server_functions");
 
 const { ipAccessControl } = require(`${__dirname}/ip_access_control`);
 
@@ -87,6 +87,7 @@ function Server (config) {
 
 			app.use(ipAccessControl(config.ipWhitelist));
 			app.use(helmet(config.httpHeaders));
+			app.use(blockSecretFiles);
 			app.use("/js", express.static(__dirname));
 
 			let directories = ["/config", "/css", "/modules", "/node_modules/animate.css", "/node_modules/@fontsource", "/node_modules/@fortawesome", "/translations", "/tests/configs", "/tests/mocks"];
