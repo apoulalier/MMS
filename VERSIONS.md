@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.13.0
+
+- **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
+  plus proche, choisi dans Config (2.5.0), avec un anneau qui se vide autour de chaque nombre. Calculé sur le miroir, sans Internet.
+
 ## 1.12.2
 
 - Actualités : les rubriques d'un texte long se suivent sans retour à la ligne, leur nom en gras.
