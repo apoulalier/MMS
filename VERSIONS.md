@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.11.0
+
+- **Apparence** : taille du texte « Petite » (Config 2.2.0), pour afficher plus de modules.
+
 ## 1.10.0
 
 - **Apparence** : police du miroir au choix dans Config (2.1.0) : Roboto Condensed (par défaut), Nunito, Jost, Lora,

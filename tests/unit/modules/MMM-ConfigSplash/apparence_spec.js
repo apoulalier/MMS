@@ -12,6 +12,7 @@ describe("Apparence du miroir (MMM-ConfigSplash)", () => {
 	it("traduit les choix en variables CSS", () => {
 		const v = variablesApparence({ taille: "tres-grande", accent: "#d4af6a", marge: "large", espace: "serre" });
 		expect(v["--font-size"]).toBe("28px");
+		expect(variablesApparence({ taille: "petite" })).toEqual({ "--font-size": "17px" });
 		expect(v["--gap-modules"]).toBe("15px");
 		expect(v["--color-accent"]).toBe("#d4af6a");
 		expect([v["--gap-body-top"], v["--gap-body-left"]]).toEqual(["50px", "50px"]);
