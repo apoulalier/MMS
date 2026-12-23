@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.10.0
+
+- **Apparence** : police du miroir au choix dans Config (2.1.0) : Roboto Condensed (par défaut), Nunito, Jost, Lora,
+  Atkinson Hyperlegible ou Inter. Elles sont installées avec le miroir (`mm-install.sh`) et marchent sans Internet.
+
 ## 1.9.1
 
 - **Apparence** : espace entre les modules réglable dans Config (2.0.1) ; le contraste du texte n'est plus un réglage.
