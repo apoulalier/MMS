@@ -2,6 +2,13 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.12.0
+
+- **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
+  rubrique ou à la fin d'une phrase, chacune le temps de la lire ; les autres modules ne bougent plus.
+- Actualités : les blocs faits seulement de liens (publicité, « lire la suite ») sont retirés. Les tags à supprimer en fin de
+  texte sont tous reconnus, même séparés par des espaces ou des « | ».
+
 ## 1.11.0
 
 - **Apparence** : taille du texte « Petite » (Config 2.2.0), pour afficher plus de modules.
