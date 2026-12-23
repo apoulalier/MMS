@@ -30,13 +30,13 @@ describe("MMM-Rappels", () => {
 	it("rappelle la veille à partir de midi, puis le jour même", () => {
 		const at = (date, hour, showNext = false) => Rappels.reminder({ items: [jaune, verre], showNext, holidays: "fr" }, date, hour);
 		expect(at("2026-12-28", 11)).toBeNull();
-		expect(at("2026-12-28", 12)).toEqual({ title: "Pour demain", items: [jaune], holiday: false });
-		expect(at("2026-12-29", 7)).toEqual({ title: "Aujourd'hui", items: [jaune], holiday: false });
-		expect(at("2026-12-29", 18)).toEqual({ title: "Pour demain", items: [verre], holiday: false });
-		expect(at("2026-12-30", 18).title).toBe("Aujourd'hui");
+		expect(at("2026-12-28", 12)).toEqual({ title: "Rappels de demain", items: [jaune], holiday: false });
+		expect(at("2026-12-29", 7)).toEqual({ title: "Rappels d'aujourd'hui", items: [jaune], holiday: false });
+		expect(at("2026-12-29", 18)).toEqual({ title: "Rappels de demain", items: [verre], holiday: false });
+		expect(at("2026-12-30", 18).title).toBe("Rappels d'aujourd'hui");
 		expect(at("2026-12-31", 9)).toBeNull();
-		expect(at("2026-12-31", 9, true)).toEqual({ title: "Mardi 12 janvier", items: [jaune], holiday: false });
-		expect(at("2026-12-28", 9, true).title).toBe("Demain");
+		expect(at("2026-12-31", 9, true)).toEqual({ title: "Rappels du mardi 12 janvier", items: [jaune], holiday: false });
+		expect(at("2026-12-28", 9, true).title).toBe("Rappels de demain");
 	});
 
 	it("signale un jour férié, selon le pays", () => {
