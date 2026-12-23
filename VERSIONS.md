@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.12.2
+
+- **Rappels** : un rappel par ligne, sous un titre avec sa barre comme les autres modules (« Rappels de demain »,
+  « Rappels du lundi 28 décembre »).
+
 ## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
