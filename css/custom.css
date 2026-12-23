@@ -42,30 +42,30 @@ header {
   line-height: 0.75rem;
 }
 
-/* « Taille du module » de Config (option tableClass : agenda, prévisions, météo horaire, tâches, Atmoce) : cinq tailles
+/* « Taille du module » de Config (option tableClass : agenda, prévisions, météo horaire, tâches, Atmoce, rugby) : cinq tailles
    régulières, 12, 15, 20, 25 et 30 px. Les classes générales de main.css (horloge, compliments…) ne changent pas. */
-:is(.calendar table, .weather table, .tasks-tiny, .atmoce):is(.xsmall, .small, .medium, .large, .xlarge) {
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby):is(.xsmall, .small, .medium, .large, .xlarge) {
   line-height: 1.25;
   letter-spacing: normal;
 }
 
-:is(.calendar table, .weather table, .tasks-tiny, .atmoce).xsmall {
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).xsmall {
   font-size: 0.6rem;
 }
 
-:is(.calendar table, .weather table, .tasks-tiny, .atmoce).small {
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).small {
   font-size: 0.75rem;
 }
 
-:is(.calendar table, .weather table, .tasks-tiny, .atmoce).medium {
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).medium {
   font-size: 1rem;
 }
 
-:is(.calendar table, .weather table, .tasks-tiny, .atmoce).large {
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).large {
   font-size: 1.25rem;
 }
 
-:is(.calendar table, .weather table, .tasks-tiny, .atmoce).xlarge {
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).xlarge {
   font-size: 1.5rem;
 }
 

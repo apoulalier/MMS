@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.15.0
+
+- **MMM-Rugby** (nouveau, réservé aux administrateurs) : Top 14 et Pro D2 en carrousel, avec les résultats de la dernière
+  journée, les affiches de la prochaine et le classement (Config 2.7.0).
+
 ## 1.14.0
 
 - **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département où
