@@ -8,6 +8,7 @@ Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et n
 | `modules/MMM-Photos`                  | fork de bohemtucsok/MMM-NextcloudPhotos          | Photos en fond d'écran        |
 | `modules/MMM-GoogleBirthdaysProvider` | fork de PalatinCoder/MMM-GoogleBirthdaysProvider | Anniversaires Google Contacts |
 | `modules/MMM-Worldclock`              | fork de ulrichwisser/MMM-Worldclock              | Horloges mondiales            |
+| `modules/MMM-Atmoce`                  | écrit pour Symira                                | Énergie (passerelle Atmoce)   |
 
 Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 

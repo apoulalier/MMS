@@ -1,0 +1,62 @@
+.atmoce {
+  display: inline-block;
+  text-align: left;
+  max-width: 100%;
+}
+
+/* Chiffres de largeur fixe : les lignes ne bougent pas à chaque lecture */
+.atmoce .atmoce-value,
+.atmoce .atmoce-level {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.atmoce .atmoce-battery {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-bottom: 0.5em;
+}
+
+.atmoce .atmoce-bar {
+  flex: 1;
+  height: 0.6em;
+  border: 1px solid var(--color-text);
+  border-radius: 0.3em;
+  padding: 2px;
+}
+
+.atmoce .atmoce-fill {
+  height: 100%;
+  border-radius: 0.2em;
+  background: var(--color-text-bright);
+}
+
+.atmoce table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.atmoce td {
+  padding: 0.1em 0;
+}
+
+.atmoce .atmoce-icon {
+  width: 1.8em;
+}
+
+.atmoce .atmoce-live .atmoce-value {
+  min-width: 5em;
+  padding-left: 1em;
+}
+
+.atmoce .atmoce-detail {
+  min-width: 5.5em;
+  padding-left: 0.6em;
+}
+
+.atmoce .atmoce-today {
+  margin-top: 0.6em;
+  font-size: 0.85em;
+}
