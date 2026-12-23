@@ -111,7 +111,7 @@ if (typeof Module !== "undefined") {
       symbol.style.color = color || "";
       title.prepend(symbol);
       if (left === 0) {
-        add(wrapper, "large bright light", "C'est aujourd'hui !");
+        add(wrapper, "compte-a-rebours-jour bright light", "C'est aujourd'hui !");
         return wrapper;
       }
       const rings = add(wrapper, "compte-a-rebours-anneaux");

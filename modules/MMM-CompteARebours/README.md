@@ -4,6 +4,8 @@ Compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'évén
 Nouvel An… Un anneau de la couleur de l'événement se vide autour de chaque nombre. À l'heure dite, il affiche « C'est aujourd'hui ! » jusqu'à minuit, puis passe à l'événement suivant. Tout est
 calculé sur le miroir, sans réseau.
 
+Les quatre anneaux sont sur une ligne au centre de l'écran, et sur deux lignes de deux à gauche ou à droite.
+
 | Option     | Rôle                                                                                                                                                       |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `items`    | `{ name, date, time, yearly, icon, color }` : `date` au format `2027-02-06`, `time` au format `16:30` (vide : minuit) ; `yearly: true` repart chaque année |
