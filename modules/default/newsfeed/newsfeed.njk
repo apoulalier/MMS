@@ -84,10 +84,8 @@
       {% if paged %}
         <div class="newsfeed-desc small light" style="min-height: calc({{ config.descriptionLines }} * 1lh)">
           {% for block in paged.pages[paged.index] %}
-            <div>
-              {% if block.heading %}<span class="newsfeed-heading bright">{{ block.heading }} :</span>{% endif %}
-              {{ escapeText(block.text, config.dangerouslyDisableAutoEscaping) }}
-            </div>
+            {% if block.heading %}<span class="newsfeed-heading bright bold">{{ block.heading }} :</span>{% endif %}
+            {{ escapeText(block.text, config.dangerouslyDisableAutoEscaping) }}
           {% endfor %}
         </div>
         {% elseif config.showDescription %}

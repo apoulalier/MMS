@@ -199,10 +199,12 @@ Module.register("newsfeed", {
 		const maxHeight = this.config.descriptionLines * parseFloat(getComputedStyle(probe).lineHeight) + 1;
 
 		const fits = (blocks) => {
-			probe.replaceChildren(...blocks.map((block) => {
-				const line = document.createElement("div");
-				line.textContent = block.heading ? `${block.heading} : ${block.text}` : block.text;
-				return line;
+			// Same content as in newsfeed.njk: the paragraphs follow one another on the same line.
+			probe.replaceChildren(...blocks.flatMap(({ heading, text }) => {
+				const title = document.createElement("span");
+				title.className = "newsfeed-heading bright bold";
+				title.textContent = heading ? `${heading} :` : "";
+				return [title, ` ${text} `];
 			}));
 			return probe.offsetHeight <= maxHeight;
 		};
