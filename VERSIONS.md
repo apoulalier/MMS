@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.9.1
+
+- **Apparence** : espace entre les modules réglable dans Config (2.0.1) ; le contraste du texte n'est plus un réglage.
+
 ## 1.9.0
 
 - **Mot de la famille** : le module compliments affiche les messages datés réglés dans Config, à la place des compliments
