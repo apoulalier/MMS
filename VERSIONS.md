@@ -7,6 +7,10 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 - **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département choisi
   dans Config (2.6.0), pour aujourd'hui et demain. Caché le reste du temps.
 
+## 1.13.1
+
+- Compte à rebours (1.13.0), corrections de la 1.12.4 et rappels de la 1.12.3 réunis dans une même version.
+
 ## 1.13.0
 
 - **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
