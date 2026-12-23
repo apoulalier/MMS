@@ -10,6 +10,7 @@ Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et n
 | `modules/MMM-Worldclock`              | fork de ulrichwisser/MMM-Worldclock              | Horloges mondiales            |
 | `modules/MMM-Atmoce`                  | écrit pour Symira                                | Énergie (passerelle Atmoce)   |
 | `modules/MMM-Vigilance`               | écrit pour Symira                                | Vigilance météo (par Config)  |
+| `modules/MMM-Rugby`                   | écrit pour Symira                                | Top 14 et Pro D2 (par Config) |
 
 Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
