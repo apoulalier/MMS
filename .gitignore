@@ -64,6 +64,7 @@ Temporary Items
 !/modules/MMM-Worldclock
 !/modules/MMM-ConfigSplash
 !/modules/MMM-Atmoce
+!/modules/MMM-Rappels
 # Runtime files written by the modules (tokens, photo cache).
 /modules/*/cache/
 /modules/*/tokens.json

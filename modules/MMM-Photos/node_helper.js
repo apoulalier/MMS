@@ -5,6 +5,7 @@ const path = require("path");
 const xml2js = require("xml2js");
 const piexif = require("piexifjs");
 const https = require("https");
+const { placeOf } = require("./lieux");
 
 let sharp;
 try {
@@ -210,34 +211,6 @@ module.exports = NodeHelper.create({
   },
 
   /**
-   * Convertit des coordonnées GPS en ville et pays via une API de géocodage.
-   * @param {number} latitude - Latitude
-   * @param {number} longitude - Longitude
-   * @returns {Promise<{city: string, country: string}|null>} - Ville et pays, ou null en cas d'erreur
-   */
-  geocodeCoordinates: async function (latitude, longitude) {
-    try {
-      // Utilise Nominatim (OpenStreetMap) pour le géocodage inverse
-      const geoApiUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`;
-      const geoResponse = await axios.get(geoApiUrl, {
-        timeout: AXIOS_TIMEOUT,
-        headers: {
-          'User-Agent': 'MMM-NextcloudPhotos/1.0' // Obligatoire pour Nominatim
-        }
-      });
-
-      // Extrait la ville et le pays
-      const address = geoResponse.data.address;
-      const city = address.city || address.town || address.village || address.hamlet;
-      const country = address.country;
-      return city + " | " + country;
-    } catch (e) {
-      console.warn(`[MMM-Photos] Impossible de géocoder les coordonnées (${latitude}, ${longitude}): ${e.message}`);
-      return null;
-    }
-  },
-
-  /**
  * Extrait les métadonnées EXIF d'un buffer ou d'un fichier.
  */
   extractExifData: async function (arrayBuffer) {
@@ -303,9 +276,8 @@ module.exports = NodeHelper.create({
       exifObj["GPS"][piexif.GPSIFD.GPSLongitude] = this._convertDecimalToDms(exifData.longitude);
       exifObj["GPS"][piexif.GPSIFD.GPSLatitudeRef] = exifData.latitude >= 0 ? "N" : "S";
       exifObj["GPS"][piexif.GPSIFD.GPSLongitudeRef] = exifData.longitude >= 0 ? "E" : "W";
-      // Si le géocodage échoue (hors ligne, limite de Nominatim), on garde quand même la date et les coordonnées :
-      // piexif.dump échoue sur une valeur nulle et l'image perdait alors tous ses EXIF.
-      const place = await this.geocodeCoordinates(exifData.latitude, exifData.longitude);
+      // Lieu inconnu : on garde quand même la date et les coordonnées (piexif.dump échoue sur une valeur nulle).
+      const place = placeOf(exifData.latitude, exifData.longitude);
       if (place) exifObj["0th"][piexif.ImageIFD.ImageDescription] = place;
     }
 
