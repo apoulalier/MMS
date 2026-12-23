@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.13.0
+
+- **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
+  plus proche, choisi dans Config (2.5.0), avec un anneau qui se vide autour de chaque nombre. Calculé sur le miroir, sans Internet.
+
 ## 1.12.4
 
 - **Mises à jour** : un miroir débranché pendant l'installation la reprend à son retour (avec Config 2.4.0), au lieu de rester
