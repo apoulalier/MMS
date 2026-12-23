@@ -1,10 +1,10 @@
 /* MagicMirror
  * Module : MMM-Vigilance
  *
- * Demande à Config les alertes de vigilance du département, toutes les 10 minutes :
+ * Demande à Config les alertes de vigilance du département où se trouve le miroir, toutes les 10 minutes :
  *   POST {apiUrl}/auth                                (identifiant + jeton du dispositif) → jeton de session
- *   GET  {apiUrl}/api/config/vigilance/{department}   → { updatedAt, alerts }
- * Config interroge Météo-France pour tous les miroirs : la clé de l'API n'est jamais sur un miroir.
+ *   GET  {apiUrl}/api/config/vigilance                → { department, updatedAt, alerts }
+ * Config déduit le département de l'emplacement du miroir et interroge Météo-France pour tous les miroirs : la clé de l'API n'est jamais sur un miroir.
  *
  * Le jeton du dispositif n'est jamais dans la config du module (MagicMirror l'envoie au navigateur) : PI_TOKEN, sinon
  * config/device.token, comme MMM-Photos et MMM-GoogleTasksTiny.
@@ -64,7 +64,7 @@ module.exports = NodeHelper.create({
   },
 
   async read () {
-    const get = () => this.request(`/api/config/vigilance/${encodeURIComponent(this.config.department)}`, { headers: { Authorization: `Bearer ${this.session}` } });
+    const get = () => this.request(`/api/config/vigilance`, { headers: { Authorization: `Bearer ${this.session}` } });
     if (!this.session) await this.login();
     let res = await get();
     if (res.status === 401 || res.status === 403) {
@@ -75,7 +75,7 @@ module.exports = NodeHelper.create({
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
     if (!Array.isArray(body.alerts)) throw new Error("réponse inattendue");
-    return { updatedAt: body.updatedAt, alerts: body.alerts };
+    return { department: body.department, updatedAt: body.updatedAt, alerts: body.alerts };
   },
 
   async update () {

@@ -4,8 +4,8 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.14.0
 
-- **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département choisi
-  dans Config (2.6.0), pour aujourd'hui et demain. Caché le reste du temps.
+- **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département où
+  se trouve le miroir (Config 2.6.0), pour aujourd'hui et demain. Caché le reste du temps.
 
 ## 1.13.1
 

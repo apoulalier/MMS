@@ -68,12 +68,12 @@ const Vigilance = {
       .map(({ color, name, icon, when }) => ({ color, name, icon, when }));
   },
 
-  /** Source et date de mise à jour (demandées par la licence des données) */
-  source (updatedAt, now) {
+  /** Département, source et date de mise à jour (demandées par la licence des données) */
+  source (updatedAt, now, department) {
     const date = new Date(updatedAt);
     const today = this.daysFrom(now, date) === 0;
     const day = today ? "" : `le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} `;
-    return `Météo-France, mis à jour ${day}à ${this.hour(date)}`;
+    return `${department ? `${department} · ` : ""}Météo-France, mis à jour ${day}à ${this.hour(date)}`;
   }
 };
 
@@ -83,8 +83,7 @@ if (typeof Module !== "undefined") {
   Module.register("MMM-Vigilance", {
     defaults: {
       apiUrl: "",
-      deviceId: "",
-      department: "" // « 29 », « 2A »…
+      deviceId: ""
     },
 
     getStyles () {
@@ -111,7 +110,7 @@ if (typeof Module !== "undefined") {
     content () {
       const now = new Date();
       const lines = this.vigilance ? Vigilance.lines(this.vigilance.alerts, now) : [];
-      return { lines, source: lines.length ? Vigilance.source(this.vigilance.updatedAt, now) : "" };
+      return { lines, source: lines.length ? Vigilance.source(this.vigilance.updatedAt, now, this.vigilance.department) : "" };
     },
 
     // Caché sans alerte : le bandeau ne prend aucune place
