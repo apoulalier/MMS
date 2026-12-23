@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.13.0
+
+- **MMM-CompteARebours** (nouveau) : jours restants avant un événement choisi dans Config (2.5.0), « Vacances dans
+  12 jours », « Anniversaire de Léa demain ». Calculé sur le miroir, sans Internet.
+
 ## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
