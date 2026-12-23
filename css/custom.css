@@ -35,9 +35,3 @@
   font-size: 18px;
   line-height: 1.35;
 }
-
-/* Actualités : lignes plus courtes, centrées */
-.newsfeed .module-content {
-  max-width: 70%;
-  margin: 0 auto;
-}
