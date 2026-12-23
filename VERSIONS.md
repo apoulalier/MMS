@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.14.0
+
+- **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département choisi
+  dans Config (2.6.0), pour aujourd'hui et demain. Caché le reste du temps.
+
 ## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
