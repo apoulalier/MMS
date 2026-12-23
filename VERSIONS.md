@@ -7,6 +7,27 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 - **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département choisi
   dans Config (2.6.0), pour aujourd'hui et demain. Caché le reste du temps.
 
+## 1.13.0
+
+- **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
+  plus proche, choisi dans Config (2.5.0), avec un anneau qui se vide autour de chaque nombre. Calculé sur le miroir, sans Internet.
+
+## 1.12.4
+
+- **Mises à jour** : un miroir débranché pendant l'installation la reprend à son retour (avec Config 2.4.0), au lieu de rester
+  arrêté. Après 3 interruptions, il remet la version d'avant.
+- Photos : après une erreur de connexion, le diaporama repart dès que les photos reviennent.
+- Horloges du monde : le nom saisi est toujours affiché comme du texte.
+
+## 1.12.3
+
+- **Rappels** : un rappel par ligne, sous un titre avec sa barre comme les autres modules (« Rappels de demain »,
+  « Rappels du lundi 28 décembre »).
+
+## 1.12.2
+
+- Actualités : les rubriques d'un texte long se suivent sans retour à la ligne, leur nom en gras.
+
 ## 1.12.0
 
 - **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par

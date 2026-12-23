@@ -1,8 +1,8 @@
 /* MagicMirror
  * Module : MMM-Rappels
  *
- * Rappelle ce qui revient régulièrement (poubelles, cantine, litière…) : la veille à partir de midi (« Pour demain »),
- * puis le jour même (« Aujourd'hui »). Le reste du temps, rien ne s'affiche (ou la prochaine date, avec showNext).
+ * Rappelle ce qui revient régulièrement (poubelles, cantine, litière…) : la veille à partir de midi (« Rappels de demain »),
+ * puis le jour même (« Rappels d'aujourd'hui »). Le reste du temps, rien ne s'affiche (ou la prochaine date, avec showNext).
  * Un jour férié est signalé (« jour férié, à vérifier »). Tout est calculé ici, sans réseau.
  *
  * items : [{ name: "Bac jaune", date: "2026-12-29" (une date connue), every: "1w" | "2w" | "4w" | "1m" | "1y", icon, color }]
@@ -85,14 +85,14 @@ const Rappels = {
       const due = items.filter((item) => this.next(item, day) === day);
       return due.length ? { title, items: due, holiday: this.isHoliday(day, holidays) } : null;
     };
-    const reminder = (hour >= 12 && show("Pour demain", today + 1)) || show("Aujourd'hui", today);
+    const reminder = (hour >= 12 && show("Rappels de demain", today + 1)) || show("Rappels d'aujourd'hui", today);
     if (reminder || !showNext) return reminder || null;
     const days = items.map((item) => this.next(item, today + 1)).filter((day) => day !== null);
     if (!days.length) return null;
     const next = Math.min(...days);
-    if (next === today + 1) return show("Demain", next);
-    const title = new Date(next * this.DAY_MS).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-    return show(title.charAt(0).toUpperCase() + title.slice(1), next);
+    if (next === today + 1) return show("Rappels de demain", next);
+    const nextDate = new Date(next * this.DAY_MS).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    return show(`Rappels du ${nextDate}`, next);
   }
 };
 
@@ -129,6 +129,11 @@ if (typeof Module !== "undefined") {
       return Rappels.reminder(this.config, now.format("YYYY-MM-DD"), now.hour());
     },
 
+    /** Le titre dit de quel jour il s'agit ; sans rappel, ni titre ni barre. */
+    getHeader () {
+      return this.shown ? this.shown.title : "";
+    },
+
     getDom () {
       const wrapper = document.createElement("div");
       if (!this.shown) return wrapper;
@@ -140,7 +145,6 @@ if (typeof Module !== "undefined") {
         return div;
       };
       wrapper.className = "rappels small";
-      line("dimmed", this.shown.title);
       for (const item of this.shown.items) {
         const div = line("rappels-item bright medium", item.name);
         const icon = document.createElement("span");
