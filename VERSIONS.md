@@ -2,8 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.8.2
+## 1.9.0
 
+- **Mot de la famille** : le module compliments affiche les messages datés réglés dans Config, à la place des compliments
+  ces jours-là (Config 1.34.0).
+- **MMM-Poubelles** (nouveau) : rappelle les poubelles la veille à partir de midi et le jour même jusqu'à midi.
 - **Sécurité** : le titre et le lieu d'un événement s'affichent comme du texte (un titre contenant du HTML exécutait du
   code dans la page du miroir), de même que l'album et le lieu des photos.
 - **Sécurité** : `config/device.token` et les fichiers `tokens.json` ne sont plus servis par le serveur du miroir.

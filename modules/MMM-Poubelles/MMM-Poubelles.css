@@ -1,0 +1,9 @@
+.poubelles-bin {
+  display: inline-block;
+  margin: 0 0.6em 0 0;
+  white-space: nowrap;
+}
+
+.poubelles-bin .fas {
+  margin-right: 0.4em;
+}
