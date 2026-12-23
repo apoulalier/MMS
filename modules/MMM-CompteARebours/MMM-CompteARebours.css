@@ -1,7 +1,53 @@
+/* Centré sur lui-même, le bloc entier suit le côté de l'écran choisi */
 .compte-a-rebours {
+  display: inline-block;
+  text-align: center;
   white-space: nowrap;
 }
 
 .compte-a-rebours .fas {
   margin-right: 0.4em;
+}
+
+.compte-a-rebours-anneaux {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-top: 0.4rem;
+}
+
+.compte-a-rebours-anneau {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 6rem;
+  height: 6rem;
+}
+
+.compte-a-rebours-anneau svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.compte-a-rebours-anneau circle {
+  fill: none;
+  stroke: #333;
+  stroke-width: 4;
+}
+
+.compte-a-rebours-anneau circle:last-child {
+  stroke: var(--color-text-bright);
+}
+
+.compte-a-rebours-nombre {
+  font-size: 2.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.compte-a-rebours-unite {
+  font-size: 0.75rem;
+  line-height: 1.3;
 }

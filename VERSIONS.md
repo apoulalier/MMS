@@ -4,8 +4,8 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.13.0
 
-- **MMM-CompteARebours** (nouveau) : jours restants avant un événement choisi dans Config (2.5.0), « Vacances dans
-  12 jours », « Anniversaire de Léa demain ». Calculé sur le miroir, sans Internet.
+- **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
+  plus proche, choisi dans Config (2.5.0), avec un anneau qui se vide autour de chaque nombre. Calculé sur le miroir, sans Internet.
 
 ## 1.12.0
 

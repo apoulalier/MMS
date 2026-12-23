@@ -1,34 +1,50 @@
 const CompteARebours = require("../../../../modules/MMM-CompteARebours/MMM-CompteARebours");
 
-const left = (item, today) => CompteARebours.daysLeft({ name: "x", ...item }, CompteARebours.dayNumber(today));
+const HOUR = 60 * 60 * 1000;
+const target = (item, now) => CompteARebours.target({ name: "x", ...item }, now);
+const current = (items, now, showFrom = 0) => CompteARebours.current({ items, showFrom }, now);
 
 describe("MMM-CompteARebours", () => {
-	it("compte les jours, changement d'heure compris", () => {
-		expect(left({ date: "2027-01-04" }, "2026-12-23")).toBe(12);
-		expect(left({ date: "2027-03-29" }, "2027-03-27")).toBe(2);
-		expect(left({ date: "2026-12-23" }, "2026-12-23")).toBe(0);
+	it("découpe la durée en jours, heures, minutes et secondes", () => {
+		const text = (left) => CompteARebours.parts(left, 0).map(({ value, unit }) => `${value} ${unit}`).join(" ");
+		expect(text(((((45 * 24) + 5) * 60 + 22) * 60 + 8) * 1000)).toBe("45 jours 05 heures 22 minutes 08 secondes");
+		expect(text((25 * HOUR) + 61000)).toBe("1 jour 01 heure 01 minute 01 seconde");
+		// Jamais 00:00:00 avant l'heure
+		expect(text(1)).toBe("0 jour 00 heure 00 minute 01 seconde");
+	});
+
+	it("vide les anneaux avec le temps", () => {
+		const rings = (days, showFrom) => CompteARebours.parts(((days * 24) + 6) * HOUR, showFrom).map(({ ring }) => ring);
+		expect(rings(45, 0)).toEqual([0.5, 0.25, 0, 0]);
+		expect(rings(200, 0)[0]).toBe(1);
+		expect(rings(3, 30)[0]).toBe(0.1);
+	});
+
+	it("vise l'heure choisie, minuit sinon", () => {
+		const now = new Date(2026, 11, 23, 9);
+		expect(target({ date: "2027-02-06", time: "16:30" }, now)).toEqual(new Date(2027, 1, 6, 16, 30));
+		expect(target({ date: "2027-02-06", time: "" }, now)).toEqual(new Date(2027, 1, 6));
+		expect(target({ date: "2027-02-06" }, now)).toEqual(new Date(2027, 1, 6));
 	});
 
 	it("retire une date passée, sauf si elle revient chaque année", () => {
-		expect(left({ date: "2026-12-22" }, "2026-12-23")).toBeNull();
-		expect(left({ date: "2018-12-26", yearly: true }, "2026-12-23")).toBe(3);
-		expect(left({ date: "2018-12-22", yearly: true }, "2026-12-23")).toBe(364);
-		expect(left({ date: "2024-02-29", yearly: true }, "2027-02-27")).toBe(1);
-		expect(left({ date: "2024-02-29", yearly: true }, "2028-02-28")).toBe(1);
+		const now = new Date(2026, 11, 23, 9);
+		expect(target({ date: "2026-12-22" }, now)).toBeNull();
+		expect(target({ date: "2018-12-26", yearly: true }, now)).toEqual(new Date(2026, 11, 26));
+		expect(target({ date: "2018-12-22", yearly: true }, now)).toEqual(new Date(2027, 11, 22));
+		expect(target({ date: "2024-02-29", yearly: true }, now)).toEqual(new Date(2027, 1, 28));
+		expect(target({ date: "2024-02-29", yearly: true }, new Date(2028, 1, 1))).toEqual(new Date(2028, 1, 29));
 	});
 
 	it("ignore un événement mal réglé", () => {
-		expect(left({ date: "" }, "2026-12-23")).toBeNull();
-		expect(left({ date: "2026-12-29", name: "" }, "2026-12-23")).toBeNull();
+		expect(current([{ name: "x", date: "" }, { name: "", date: "2026-12-29" }], new Date(2026, 11, 23))).toBeNull();
 	});
 
-	it("affiche les cinq plus proches, dans l'ordre, à partir du délai choisi", () => {
-		const lea = { name: "Anniversaire de Léa", date: "2019-12-26", yearly: true, icon: "cake-candles", color: "#ff6fb5" };
-		const items = [{ name: "Vacances", date: "2027-02-06" }, lea, { name: "Noël", date: "2026-12-24" }, { name: "Ce soir", date: "2026-12-23" }];
-		const shown = (config) => CompteARebours.upcoming({ items, showFrom: 0, ...config }, "2026-12-23").map((e) => `${e.name} ${e.when}`);
-		expect(shown()).toEqual(["Ce soir aujourd'hui !", "Noël demain", "Anniversaire de Léa dans 3 jours", "Vacances dans 45 jours"]);
-		expect(shown({ showFrom: 3 })).toHaveLength(3);
-		expect(shown({ items: Array(7).fill(lea) })).toHaveLength(5);
-		expect(CompteARebours.upcoming({ items: [lea], showFrom: 0 }, "2026-12-23")).toEqual([{ name: lea.name, icon: lea.icon, color: lea.color, when: "dans 3 jours" }]);
+	it("montre le plus proche, puis « aujourd'hui » jusqu'à minuit, puis le suivant", () => {
+		const items = [{ name: "Vacances", date: "2027-02-06" }, { name: "Départ", date: "2026-12-26", time: "14:30", icon: "plane", color: "#3498db" }];
+		expect(current(items, new Date(2026, 11, 26, 12, 30))).toEqual({ name: "Départ", icon: "plane", color: "#3498db", left: 2 * HOUR });
+		expect(current(items, new Date(2026, 11, 26, 23, 59))).toMatchObject({ name: "Départ", left: 0 });
+		expect(current(items, new Date(2026, 11, 27))).toMatchObject({ name: "Vacances", left: 41 * 24 * HOUR });
+		expect(current(items, new Date(2026, 11, 27), 30)).toBeNull();
 	});
 });
