@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.16.0
+
+- Écran « Démarrage en cours… » : rond de chargement sous le texte, le même que sur l'écran de démarrage du Pi et le fond du
+  bureau (MM 1.7.0). La version s'affiche dessous, sans décaler le symbole.
+
 ## 1.15.1
 
 - Écran d'activation : la personne qui a reçu le miroir en cadeau est invitée à saisir sa propre adresse e-mail (boutique).
