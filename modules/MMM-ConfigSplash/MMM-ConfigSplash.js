@@ -325,7 +325,7 @@ Module.register("MMM-ConfigSplash", {
 		if (miroir.activationUrl) {
 			lignes = [
 				"Scannez ce code avec votre téléphone.",
-				"Saisissez l'adresse e-mail de votre commande : vous recevrez un code pour activer votre miroir."
+				"Saisissez l'adresse e-mail de votre commande, ou la vôtre si ce miroir vous a été offert : vous recevrez un code pour l'activer."
 			];
 		} else {
 			lignes = ["Ce miroir n'est encore rattaché à aucun compte : contactez l'Atelier en indiquant l'identifiant ci-dessous."];
