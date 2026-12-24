@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.16.1
+
+- Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir (aussi en 1.8.2).
+
 ## 1.16.0
 
 - Écran « Démarrage en cours… » : rond de chargement sous le texte, le même que sur l'écran de démarrage du Pi et le fond du
@@ -82,6 +86,10 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
   coordonnées GPS ne sont plus envoyées à OpenStreetMap. Les photos déjà en cache gardent leur lieu.
 - `domutils` 4.1 : corrige trois alertes npm (un flux d'actualités piégé pouvait bloquer le miroir).
 - `mm-check.sh` se lance tout seul sur GitHub pour chaque PR.
+
+## 1.8.2
+
+- Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir.
 
 ## 1.1.2
 
