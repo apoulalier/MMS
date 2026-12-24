@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.8.2
+
+- Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir.
+
 ## 1.1.2
 
 - Mise à jour sans Internet : plus d'attente sans fin. Le miroir vérifie qu'Internet répond avant de commencer
