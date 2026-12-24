@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.15.1
+
+- Écran d'activation : la personne qui a reçu le miroir en cadeau est invitée à saisir sa propre adresse e-mail (boutique).
+
 ## 1.15.0
 
 - **MMM-Rugby** (nouveau, réservé aux administrateurs) : Top 14 et Pro D2 en carrousel, avec les résultats de la dernière
