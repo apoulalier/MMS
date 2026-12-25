@@ -1,10 +1,11 @@
 /* MagicMirror
  * Module : MMM-Rugby
  *
- * Top 14 et Pro D2, en carrousel : résultats de la dernière journée, affiches de la prochaine, classement. Les données
- * viennent de Config (voir node_helper.js), les logos du site de Highlightly : un logo absent laisse le nom seul.
+ * Rugby en carrousel, un championnat après l'autre : résultats de la dernière journée, affiches de la prochaine, classement.
+ * Les données viennent de Config (voir node_helper.js), les logos du site de Highlightly : un logo absent laisse le nom seul.
  *
- * Championnat : { name, results: [match], upcoming: [match], standings: [{ position, club, played, points }] }
+ * Championnat : { name, team, results: [match], upcoming: [match], standings: [{ position, club, played, points, pool }] }
+ *   team : une équipe nationale, dont les matchs s'étalent sur des semaines ; pool : numéro de poule, dans une coupe
  * Match : { date, home: { id, name, logo }, away, state: "finished" | "playing" | "upcoming", score: [domicile, extérieur] }
  */
 const Rugby = {
@@ -16,12 +17,30 @@ const Rugby = {
     return `${day} ${date.getDate()} · ${date.getHours()} h${minutes ? ` ${String(minutes).padStart(2, "0")}` : ""}`;
   },
 
+  /** « 21 nov. », pour un résultat qui n'est pas de la dernière journée */
+  day (iso) {
+    return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  },
+
+  /** Classement en une vue, ou deux poules par vue. */
+  standingsViews (name, standings) {
+    const pools = [...new Set(standings.map((row) => row.pool).filter(Boolean))];
+    if (!pools.length) return [{ type: "standings", title: `${name} · Classement`, rows: standings }];
+    const views = [];
+    for (let i = 0; i < pools.length; i += 2) {
+      const pair = pools.slice(i, i + 2);
+      const title = `${name} · ${pair.length > 1 ? "Poules" : "Poule"} ${pair.join(" et ")}`;
+      views.push({ type: "standings", title, rows: standings.filter((row) => pair.includes(row.pool)) });
+    }
+    return views;
+  },
+
   /** Vues du carrousel, dans l'ordre ; une vue vide (trêve, début de saison) est sautée. */
   views (competitions, showStandings) {
-    return competitions.flatMap(({ name, results, upcoming, standings }) => [
-      { type: "matches", title: `${name} · Résultats`, rows: results },
-      { type: "matches", title: `${name} · Prochaine journée`, rows: upcoming },
-      { type: "standings", title: `${name} · Classement`, rows: showStandings ? standings : [] }
+    return competitions.flatMap(({ name, team, results, upcoming, standings }) => [
+      { type: "matches", title: `${name} · ${team ? "Derniers matchs" : "Résultats"}`, rows: results, dated: Boolean(team) },
+      { type: "matches", title: `${name} · ${team ? "Prochains matchs" : "Prochaine journée"}`, rows: upcoming },
+      ...(showStandings ? this.standingsViews(name, standings) : [])
     ]).filter((view) => view.rows.length);
   }
 };
@@ -89,14 +108,27 @@ if (typeof Module !== "undefined") {
       return this.element("span", `${className}${mine ? " rugby-mine" : ""}`, club.name);
     },
 
-    match ({ date, home, away, state, score }) {
+    match ({ date, home, away, state, score }, dated) {
       const row = this.element("div", "rugby-match");
       const middle = this.element("span", "rugby-middle");
       if (score) middle.append(this.element("span", "rugby-score bright", `${score[0]} - ${score[1]}`));
       if (state === "playing") middle.append(this.element("span", "rugby-note", "en cours"));
+      if (state === "finished" && dated) middle.append(this.element("span", "rugby-note", Rugby.day(date)));
       if (state === "upcoming") middle.append(this.element("span", "rugby-date", Rugby.kickoff(date)));
       row.append(this.clubName(home, "rugby-home"), this.logo(home), middle, this.logo(away), this.clubName(away, "rugby-away"));
       return row;
+    },
+
+    standingsHead (pool) {
+      const head = this.element("div", "rugby-rank rugby-head");
+      head.append(
+        this.element("span", ""),
+        this.element("span", ""),
+        this.element("span", "", pool ? `Poule ${pool}` : ""),
+        this.element("span", "rugby-number", "J"),
+        this.element("span", "rugby-number", "Pts")
+      );
+      return head;
     },
 
     standing ({ position, club, played, points }) {
@@ -125,15 +157,13 @@ if (typeof Module !== "undefined") {
         return wrapper;
       }
       this.current %= views.length;
-      views.forEach(({ type, title, rows }, i) => {
+      views.forEach(({ type, title, rows, dated }, i) => {
         const view = this.element("div", `rugby-view rugby-${type}${i === this.current ? " rugby-shown" : ""}`);
         view.append(this.element("div", "rugby-title bright", title));
-        if (type === "standings") {
-          const head = this.element("div", "rugby-rank rugby-head");
-          head.append(...["", "", "", "J", "Pts"].map((text) => this.element("span", "rugby-number", text)));
-          view.append(head);
-        }
-        view.append(...rows.map((row) => (type === "standings" ? this.standing(row) : this.match(row))));
+        rows.forEach((row, n) => {
+          if (type === "standings" && (n === 0 || row.pool !== rows[n - 1].pool)) view.append(this.standingsHead(row.pool));
+          view.append(type === "standings" ? this.standing(row) : this.match(row, dated));
+        });
         wrapper.append(view);
       });
       return wrapper;

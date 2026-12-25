@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.17.0
+
+- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.10.0) ; classement des coupes par poules, date des
+  derniers matchs du XV de France.
+
 ## 1.16.1
 
 - Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir (aussi en 1.8.2).

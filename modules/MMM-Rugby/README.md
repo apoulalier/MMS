@@ -1,6 +1,6 @@
 # MMM-Rugby
 
-Top 14 et Pro D2, en carrousel : résultats de la dernière journée, affiches de la prochaine, classement.
+Top 14, Pro D2, Champions Cup, Challenge Cup et XV de France (au choix dans Config), en carrousel : résultats de la dernière journée, affiches de la prochaine, classement.
 
 | Option               | Rôle                                                           |
 | -------------------- | -------------------------------------------------------------- |
