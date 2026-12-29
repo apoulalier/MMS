@@ -279,11 +279,13 @@ Module.register("MMM-ConfigSplash", {
 				break;
 			case "point-acces":
 				titre = "Connectez votre miroir à votre Wi-Fi";
+				// Mot de passe : point d'accès protégé (MM 1.8.0). Tiré au hasard, il n'est écrit qu'ici et dans le QR code.
 				lignes = [
-					`Scannez ce code avec votre téléphone, ou rejoignez le Wi-Fi «\u00a0${ssidAp}\u00a0».`,
+					`Scannez ce code avec votre téléphone, ou rejoignez le Wi-Fi «\u00a0${ssidAp}\u00a0»${etat.motDePasse ? ` avec le mot de passe «\u00a0${etat.motDePasse}\u00a0»` : ""}.`,
 					`Sur la page qui s'ouvre, choisissez votre Wi-Fi (sinon : ${portail}).`
 				];
 				if (etat.echec) alerte = `La connexion à «\u00a0${etat.echec}\u00a0» a échoué : vérifiez le mot de passe et réessayez.`;
+				else if (etat.perdu) alerte = `Le Wi-Fi «\u00a0${etat.perdu}\u00a0» ne répond plus. S'il revient, le miroir s'y reconnecte tout seul.`;
 				break;
 			case "connexion":
 				titre = `Connexion à «\u00a0${etat.ssid || "votre Wi-Fi"}\u00a0» en cours…`;
