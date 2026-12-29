@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.16.2
+
+- Connexion au Wi-Fi : l'écran donne le mot de passe du Wi-Fi « Miroir-… », protégé depuis MM 1.8.0, et dit quel Wi-Fi ne répond
+  plus après une longue coupure. Un miroir plus ancien garde son texte habituel.
+
 ## 1.16.1
 
 - Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir (aussi en 1.8.2).
