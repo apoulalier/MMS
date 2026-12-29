@@ -45,6 +45,30 @@ const runTests = async () => {
 		});
 	});
 
+	describe("Long descriptions split into pages", () => {
+		beforeAll(async () => {
+			await helpers.startApplication("tests/configs/modules/newsfeed/pages.js");
+			await helpers.getDocument();
+			page = helpers.getPage();
+		});
+
+		it("should show the first page with its number, without the ads", async () => {
+			await expect(page.locator(".newsfeed .newsfeed-page")).toHaveText(/^1\/[2-9]$/);
+			const description = page.locator(".newsfeed .newsfeed-desc");
+			await expect(description).toContainText("Amour :");
+			await expect(description).not.toContainText("Horoscope Cancer");
+		});
+
+		it("should keep the planned height", async () => {
+			const lines = await page.locator(".newsfeed .newsfeed-desc").evaluate((el) => el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight));
+			expect(Math.round(lines)).toBe(2);
+		});
+
+		it("should go on to the next page", async () => {
+			await expect(page.locator(".newsfeed .newsfeed-page")).toHaveText(/^2\//, { timeout: 25000 });
+		}, 30000);
+	});
+
 	describe("Invalid configuration", () => {
 		beforeAll(async () => {
 			await helpers.startApplication("tests/configs/modules/newsfeed/incorrect_url.js");

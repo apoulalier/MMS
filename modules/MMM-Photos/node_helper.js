@@ -5,6 +5,7 @@ const path = require("path");
 const xml2js = require("xml2js");
 const piexif = require("piexifjs");
 const https = require("https");
+const { placeOf } = require("./lieux");
 
 let sharp;
 try {
@@ -210,34 +211,6 @@ module.exports = NodeHelper.create({
   },
 
   /**
-   * Convertit des coordonnées GPS en ville et pays via une API de géocodage.
-   * @param {number} latitude - Latitude
-   * @param {number} longitude - Longitude
-   * @returns {Promise<{city: string, country: string}|null>} - Ville et pays, ou null en cas d'erreur
-   */
-  geocodeCoordinates: async function (latitude, longitude) {
-    try {
-      // Utilise Nominatim (OpenStreetMap) pour le géocodage inverse
-      const geoApiUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`;
-      const geoResponse = await axios.get(geoApiUrl, {
-        timeout: AXIOS_TIMEOUT,
-        headers: {
-          'User-Agent': 'MMM-NextcloudPhotos/1.0' // Obligatoire pour Nominatim
-        }
-      });
-
-      // Extrait la ville et le pays
-      const address = geoResponse.data.address;
-      const city = address.city || address.town || address.village || address.hamlet;
-      const country = address.country;
-      return city + " | " + country;
-    } catch (e) {
-      console.warn(`[MMM-Photos] Impossible de géocoder les coordonnées (${latitude}, ${longitude}): ${e.message}`);
-      return null;
-    }
-  },
-
-  /**
  * Extrait les métadonnées EXIF d'un buffer ou d'un fichier.
  */
   extractExifData: async function (arrayBuffer) {
@@ -252,7 +225,6 @@ module.exports = NodeHelper.create({
 
       const gps = exifData.GPS || {};
       const exif = exifData.Exif || {};
-      const th = exifData["0th"] || {};
 
       const latDMS = gps[piexif.GPSIFD.GPSLatitude];
       const latRef = gps[piexif.GPSIFD.GPSLatitudeRef];
@@ -265,16 +237,18 @@ module.exports = NodeHelper.create({
       if (latitude !== null && latRef === "S") latitude = -latitude;
       if (longitude !== null && lonRef === "W") longitude = -longitude;
 
+      const place = placeOf(latitude, longitude); // cherché à la lecture : une photo déjà en cache suit la liste des villes
       return {
         dateTaken: exif[piexif.ExifIFD.DateTimeOriginal] ? this._fromExifDate(exif[piexif.ExifIFD.DateTimeOriginal]) : null,
         latitude: latitude || null,
         longitude: longitude || null,
         folderName: exif[piexif.ExifIFD.UserComment] || null,
-        location: th[piexif.ImageIFD.ImageDescription] ? th[piexif.ImageIFD.ImageDescription]: null,
+        location: place ? place.name : null,
+        flag: place ? place.flag : null, // code du pays, pour le drapeau
       };
     } catch (e) {
       console.warn("[WARNING] Impossible de lire les EXIF:", e.message);
-      return { dateTaken: null, latitude: null, longitude: null, folderName: null, location: null };
+      return { dateTaken: null, latitude: null, longitude: null, folderName: null, location: null, flag: null };
     }
   },
 
@@ -303,10 +277,6 @@ module.exports = NodeHelper.create({
       exifObj["GPS"][piexif.GPSIFD.GPSLongitude] = this._convertDecimalToDms(exifData.longitude);
       exifObj["GPS"][piexif.GPSIFD.GPSLatitudeRef] = exifData.latitude >= 0 ? "N" : "S";
       exifObj["GPS"][piexif.GPSIFD.GPSLongitudeRef] = exifData.longitude >= 0 ? "E" : "W";
-      // Si le géocodage échoue (hors ligne, limite de Nominatim), on garde quand même la date et les coordonnées :
-      // piexif.dump échoue sur une valeur nulle et l'image perdait alors tous ses EXIF.
-      const place = await this.geocodeCoordinates(exifData.latitude, exifData.longitude);
-      if (place) exifObj["0th"][piexif.ImageIFD.ImageDescription] = place;
     }
 
     try {
@@ -567,6 +537,7 @@ _fromExifDate: function(exifStr) {
       title: photo.name || null, // nom de la photo, modifiable dans le back-office : affiché à la place de l'album
       dateTaken: meta.dateTaken,
       location: meta.location,
+      flag: meta.flag,
     };
   },
 
@@ -679,6 +650,7 @@ _fromExifDate: function(exifStr) {
             folderName: exifData?.folderName,
             dateTaken: exifData?.dateTaken, // Date de prise de vue
             location: exifData?.location,  // Ville et pays
+            flag: exifData?.flag,
           });
         } catch (dlErr) {
           console.error(`[MMM-Photos] Error (${photo.name}):`, dlErr.message);

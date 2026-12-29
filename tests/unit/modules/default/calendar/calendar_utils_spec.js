@@ -150,4 +150,27 @@ describe("Calendar utils tests", () => {
 			expect(transformedTitle).toBe(expectedResult);
 		});
 	});
+
+	describe("setText", () => {
+		beforeEach(() => {
+			const { JSDOM } = require("jsdom");
+			global.document = new JSDOM("").window.document;
+		});
+		afterEach(() => {
+			delete global.document;
+		});
+
+		it("affiche le HTML d'un titre comme du texte", () => {
+			const cell = document.createElement("td");
+			CalendarUtils.setText(cell, CalendarUtils.shorten("<img src onerror=alert(1)>", 60, false, 3));
+			expect(cell.children).toHaveLength(0);
+			expect(cell.textContent).toBe("<img src onerror=alert(1)>");
+		});
+
+		it("garde les retours à la ligne de shorten", () => {
+			const cell = document.createElement("td");
+			CalendarUtils.setText(cell, "un <br>deux");
+			expect(cell.innerHTML).toBe("un <br>deux");
+		});
+	});
 });

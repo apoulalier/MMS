@@ -32,6 +32,44 @@
 .newsfeed .newsfeed-desc {
   color: #ccc;
   font-weight: 400;
-  font-size: 18px;
+  font-size: 0.9rem;
   line-height: 1.35;
+}
+
+/* Titres des modules : couleur choisie dans Config (section « Apparence »), sinon celle du texte */
+header {
+  color: var(--color-accent, var(--color-text));
+  line-height: 0.75rem;
+}
+
+/* « Taille du module » de Config (option tableClass : agenda, prévisions, météo horaire, tâches, Atmoce, rugby) : cinq tailles
+   régulières, 12, 15, 20, 25 et 30 px. Les classes générales de main.css (horloge, compliments…) ne changent pas. */
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby):is(.xsmall, .small, .medium, .large, .xlarge) {
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).xsmall {
+  font-size: 0.6rem;
+}
+
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).small {
+  font-size: 0.75rem;
+}
+
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).medium {
+  font-size: 1rem;
+}
+
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).large {
+  font-size: 1.25rem;
+}
+
+:is(.calendar table, .weather table, .tasks-tiny, .atmoce, .rugby).xlarge {
+  font-size: 1.5rem;
+}
+
+/* Lieu d'un événement : jamais plus grand que son titre */
+.calendar table.xsmall .event-wrapper-location {
+  font-size: inherit;
 }

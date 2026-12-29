@@ -15,6 +15,10 @@
 # miroir, module MMM-ConfigSplash). Statuts : en_cours, ok, echec (rien n'a changé), rollback (version d'avant
 # remise), echec_rollback (la version d'avant n'a pas redémarré non plus : à regarder sur place), attente (pas
 # d'Internet : rien n'a changé, getconfigmm.sh réessaiera plus tard).
+#
+# Mise à jour interrompue (miroir débranché pendant l'installation) : le compte rendu est resté « en_cours » alors que le
+# verrou est libre. Relancé par getconfigmm.sh, le script reprend l'installation, même si le dépôt est déjà sur la version
+# demandée, et garde la version d'avant pour le retour. Au bout de 3 interruptions, il remet la version d'avant.
 set -uo pipefail
 
 TAG="${1:-}"
@@ -52,14 +56,40 @@ version_label() {
 
 FROM="$(version_label)"
 
+champ() { jq -r "$1 // empty" "$ETAT_FILE" 2> /dev/null; }
+REPRISE=false   # une mise à jour précédente a été interrompue
+RETOUR=false    # le retour à la version d'avant était commencé
+ESSAIS=1
+PREV="$(git rev-parse HEAD)"
+if [ "$(champ .status)" = en_cours ]; then
+  REPRISE=true
+  # from : « 1.12.0 (655d9de) »
+  if [[ "$(champ .from)" =~ \(([0-9a-f]{4,40})\)$ ]] && avant="$(git rev-parse -q --verify "${BASH_REMATCH[1]}^{commit}")"; then
+    PREV="$avant"
+    FROM="$(champ .from)"
+  fi
+  if [ "$(champ .target)" = "$TAG" ] && [ "$(champ .requestId)" = "$REQUEST_ID" ]; then
+    ESSAIS="$(champ .tries)"
+    [[ "$ESSAIS" =~ ^[0-9]{1,3}$ ]] || ESSAIS=1
+    ESSAIS=$((ESSAIS + 1))
+    if [ "$(champ .rollback)" = true ] || [ "$ESSAIS" -gt 3 ]; then RETOUR=true; fi
+  fi
+  # Coupure pendant git : verrou oublié et fichiers à moitié écrits. Rien d'autre à perdre : le dépôt était propre au
+  # départ, c'est contrôlé avant d'écrire « en_cours ».
+  rm -f .git/index.lock
+  git reset -q --hard HEAD
+fi
+
 ecrire_etat() {
   local statut="$1" message="$2"
   local tmp="$ETAT_FILE.tmp"
   jq -n --arg statut "$statut" --arg message "$message" --arg target "$TAG" --arg from "$FROM" \
     --arg version "$(cat VERSION 2> /dev/null || echo "")" --arg commit "$(git rev-parse --short HEAD 2> /dev/null || echo "")" \
     --arg at "$(date -Iseconds)" --argjson requestId "$REQUEST_ID" \
-    '{status: $statut, message: $message, target: $target, from: $from, version: $version, commit: $commit, at: $at, requestId: $requestId}' \
-    > "$tmp" && chmod 644 "$tmp" && mv "$tmp" "$ETAT_FILE"
+    --argjson tries "$ESSAIS" --argjson rollback "$RETOUR" \
+    '{status: $statut, message: $message, target: $target, from: $from, version: $version, commit: $commit, at: $at,
+      requestId: $requestId, tries: $tries, rollback: $rollback}' \
+    > "$tmp" && chmod 644 "$tmp" && sync "$tmp" && mv "$tmp" "$ETAT_FILE" && sync "$(dirname "$ETAT_FILE")"
   echo "[mm-update] $statut : $message"
 }
 
@@ -69,7 +99,13 @@ if ! git diff --quiet HEAD --; then
   exit 1
 fi
 
-PREV="$(git rev-parse HEAD)"
+# Pas d'Internet. Mise à jour interrompue : le compte rendu reste « en_cours », pour la reprendre au passage suivant.
+attendre() {
+  if [ "$REPRISE" = true ]; then echo "[mm-update] mise à jour interrompue, reprise impossible : $1" >&2
+  else ecrire_etat attente "Pas d'Internet ($1) : rien n'a changé, nouvel essai plus tard"; fi
+  exit 4
+}
+
 # Sans Internet (Config peut rester joignable sur le réseau local), on ne touche à rien : statut « attente »,
 # getconfigmm.sh réessaiera. Jamais d'attente sans fin : chaque téléchargement a un délai maximum.
 if ! timeout "$FETCH_TIMEOUT" git fetch -q --force origin "+refs/tags/$TAG:refs/tags/$TAG"; then
@@ -77,15 +113,13 @@ if ! timeout "$FETCH_TIMEOUT" git fetch -q --force origin "+refs/tags/$TAG:refs/
     ecrire_etat echec "Version $TAG introuvable sur le dépôt : rien n'a changé"
     exit 1
   fi
-  ecrire_etat attente "Pas d'Internet (dépôt injoignable) : rien n'a changé, nouvel essai plus tard"
-  exit 4
+  attendre "dépôt injoignable"
 fi
 if ! timeout 20 curl -fsS -o /dev/null "$NPM_REGISTRY"; then
-  ecrire_etat attente "Pas d'Internet (npm injoignable) : rien n'a changé, nouvel essai plus tard"
-  exit 4
+  attendre "npm injoignable"
 fi
 NEW="$(git rev-parse "refs/tags/$TAG^{commit}")"
-if [ "$NEW" = "$PREV" ]; then
+if [ "$REPRISE" = false ] && [ "$NEW" = "$PREV" ]; then
   ecrire_etat ok "Déjà en version $TAG"
   exit 0
 fi
@@ -132,13 +166,17 @@ appliquer() {
   git checkout -q --detach "$1" && timeout "$INSTALL_TIMEOUT" ./mm-install.sh
 }
 
-ecrire_etat en_cours "Passage de $FROM à $TAG"
-if appliquer "$NEW" && redemarrer && en_bonne_sante; then
-  ecrire_etat ok "Version $TAG installée (avant : $FROM)"
-  exit 0
+if [ "$RETOUR" = false ]; then
+  ecrire_etat en_cours "Passage de $FROM à $TAG$([ "$REPRISE" = true ] && echo " (reprise après une interruption)")"
+  if appliquer "$NEW" && redemarrer && en_bonne_sante; then
+    ecrire_etat ok "Version $TAG installée (avant : $FROM)"
+    exit 0
+  fi
 fi
 
 ERREUR="La version $TAG n'a pas démarré correctement"
+[ "$ESSAIS" -le 3 ] || ERREUR="L'installation de $TAG a été interrompue plusieurs fois"
+RETOUR=true
 ecrire_etat en_cours "$ERREUR : retour à $FROM"
 if appliquer "$PREV" && redemarrer && en_bonne_sante; then
   ecrire_etat rollback "$ERREUR : retour automatique à $FROM"

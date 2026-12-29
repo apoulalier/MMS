@@ -4,6 +4,32 @@ const Log = require("logger");
 
 const startUp = new Date();
 
+// Secrets rangés dans des dossiers servis à la page (config/, modules/) : seuls les node_helpers les lisent, sur le disque.
+const SECRET_FILES = new Set(["device.token", "tokens.json", "token.json", "credentials.json"]);
+
+/**
+ * Refuse de servir un fichier de secrets, quelle que soit l'écriture de son adresse.
+ * @param {Request} req - the request
+ * @param {Response} res - the result
+ * @param {() => void} next - the next middleware
+ * @returns {void}
+ */
+function blockSecretFiles (req, res, next) {
+	let name;
+	try {
+		name = path.posix.basename(path.posix.normalize(decodeURIComponent(req.path)));
+	} catch {
+		res.sendStatus(400);
+		return;
+	}
+	// « device.token.tmp » : copie écrite un instant par getconfigmm.sh
+	if (SECRET_FILES.has(name.replace(/\.tmp$/, ""))) {
+		res.sendStatus(404);
+		return;
+	}
+	next();
+}
+
 /**
  * Gets the config.
  * @param {Request} req - the request
@@ -201,4 +227,4 @@ function getConfigFilePath () {
 	return path.resolve(global.configuration_file || `${global.root_path}/config/config.js`);
 }
 
-module.exports = { cors, getConfig, getHtml, getVersion, getStartup, getEnvVars, getEnvVarsAsObj, getUserAgent, getConfigFilePath };
+module.exports = { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars, getEnvVarsAsObj, getUserAgent, getConfigFilePath };

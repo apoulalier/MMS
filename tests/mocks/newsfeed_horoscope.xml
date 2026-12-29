@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Horoscope du jour</title>
+    <link>https://example.com/</link>
+    <description>Horoscope Cancer du jour</description>
+    <item>
+      <title>Horoscope Cancer du jour</title>
+      <link>https://example.com/cancer</link>
+      <description>&lt;p class="head"&gt;&lt;a href="https://example.com/"&gt;Horoscope Cancer du jour complet sur Example&lt;/a&gt;&lt;/p&gt; &lt;br/&gt;&lt;center&gt;&lt;br/&gt;&lt;a href="https://example.com/"&gt;&lt;img src="https://example.com/c.webp"/&gt;&lt;/a&gt;&lt;/center&gt; &lt;br&gt;&lt;br&gt;&lt;b&gt;Horoscope Cancer - Amour&lt;/b&gt;&lt;br&gt; Vous prendrez le temps de parler de projets laissés de côté depuis l'automne. Une rencontre faite par l'intermédiaire d'un ami pourrait vous surprendre, ne jugez pas trop vite. Un dîner simple vaudra mieux qu'une grande sortie, et votre entourage appréciera cette attention. &lt;br&gt;&lt;br&gt;&lt;b&gt;Horoscope Cancer - Argent&lt;/b&gt;&lt;br&gt; Comparez plusieurs devis avant de vous engager et remettez à plus tard les achats qui ne sont pas indispensables. Une bonne nouvelle est possible du côté d'un remboursement attendu depuis longtemps. &lt;br&gt;&lt;br&gt;&lt;b&gt;Horoscope Cancer - Santé&lt;/b&gt;&lt;br&gt; Votre énergie remonte nettement. Profitez-en pour reprendre une activité douce, comme la marche ou la natation, et veillez à votre sommeil. &lt;br&gt;&lt;br&gt;&lt;b&gt;Horoscope Cancer - Travail&lt;/b&gt;&lt;br&gt; Vos idées seront écoutées, à condition de les présenter clairement. Un collègue vous proposera son aide sur un dossier qui traîne, acceptez-la sans hésiter. &lt;br&gt;&lt;br&gt;&lt;b&gt;Horoscope Cancer - Nombre de chance&lt;/b&gt;&lt;br&gt; 451 &lt;br&gt;&lt;br&gt; &lt;center&gt; &lt;a href="https://example.com/"&gt;&lt;font size="-1"&gt;Tarot gratuit&lt;/font&gt;&lt;/a&gt; | &lt;a href="https://example.com/"&gt;&lt;font size="-1"&gt;Horoscope quotidien&lt;/font&gt;&lt;/a&gt; &lt;br&gt; &lt;a href="https://example.com/"&gt;&lt;font size="-1"&gt;(C) Example.com&lt;/font&gt;&lt;/a&gt; &lt;/center&gt;</description>
+      <pubDate>Wed, 23 Dec 2026 05:00:01 +0100</pubDate>
+    </item>
+  </channel>
+</rss>

@@ -97,7 +97,7 @@ Module.register("MMM-Worldclock", {
     timeString = clock.format(timeFormat)
 
     const timeWrapper = document.createElement("div")
-    timeWrapper.innerHTML = timeString
+    timeWrapper.textContent = timeString
     timeWrapper.className = "time"
     // timeWrapper.className = "time bright medium"
 
@@ -108,11 +108,8 @@ Module.register("MMM-Worldclock", {
     const zoneWrapper = document.createElement("div")
     zoneWrapper.className = "zone"
 
-    if (c.title != null) {
-      zoneWrapper.innerHTML = c.title
-    } else {
-      zoneWrapper.innerHTML = c.timezone
-    }
+    // Texte saisi dans Config : jamais lu comme du HTML
+    zoneWrapper.textContent = c.title ?? c.timezone
 
     captionWrapper.appendChild(zoneWrapper)
 

@@ -64,7 +64,7 @@ body {
   height: 100%;
   color: rgba(255, 255, 255, 0.3);
   font-size: 1.2rem;
-  font-family: "Roboto Condensed", Arial, Helvetica, sans-serif;
+  font-family: var(--font-primary), Arial, Helvetica, sans-serif;
 }
 
 /* Error state */
@@ -76,7 +76,7 @@ body {
   height: 100%;
   color: rgba(255, 100, 100, 0.6);
   font-size: 1rem;
-  font-family: "Roboto Condensed", Arial, Helvetica, sans-serif;
+  font-family: var(--font-primary), Arial, Helvetica, sans-serif;
   padding: 20px;
   text-align: center;
 }
@@ -104,7 +104,13 @@ body {
 
 #GPHOTO_INFO .infoText {
   float:right;
-  font-size:14px;
+  font-size:0.7rem;
   line-height:120%;
   color:#FFF;
+}
+
+#GPHOTO_INFO .flag {
+  height: 0.85em;
+  border-radius: 2px;
+  vertical-align: -0.05em;
 }

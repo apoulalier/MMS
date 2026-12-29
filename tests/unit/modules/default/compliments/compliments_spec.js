@@ -149,4 +149,37 @@ describe("Compliments module", () => {
 			});
 		});
 	});
+
+	describe("messages de la famille", () => {
+		const shown = (messages, date) => {
+			complimentsModule.config.messages = messages;
+			return complimentsModule.messagesOf(date);
+		};
+
+		it("affiche un message du premier au dernier jour, ou un seul jour", () => {
+			const messages = [{ text: "Joyeux Noël", from: "2026-12-24", to: "2026-12-25" }, { text: "Bravo Élie", from: "2026-12-25", to: "" }];
+			expect(shown(messages, "2026-12-23")).toEqual([]);
+			expect(shown(messages, "2026-12-24")).toEqual(["Joyeux Noël"]);
+			expect(shown(messages, "2026-12-25")).toEqual(["Joyeux Noël", "Bravo Élie"]);
+			expect(shown(messages, "2027-12-24")).toEqual([]);
+		});
+
+		it("répète un message chaque année, même à cheval sur le Nouvel An ou un 29 février", () => {
+			const wishes = [{ text: "Bonne année", from: "2026-12-31", to: "2027-01-02", yearly: true }];
+			expect(["2030-12-31", "2031-01-02"].map((d) => shown(wishes, d))).toEqual([["Bonne année"], ["Bonne année"]]);
+			expect(shown(wishes, "2031-01-03")).toEqual([]);
+			const leap = [{ text: "Bon anniversaire", from: "2024-02-29", to: "", yearly: true }];
+			expect(shown(leap, "2027-02-28")).toEqual(["Bon anniversaire"]);
+			expect(shown(leap, "2028-02-28")).toEqual([]);
+			expect(shown(leap, "2028-02-29")).toEqual(["Bon anniversaire"]);
+		});
+
+		it("remplace les compliments ces jours-là", () => {
+			const moment = require("moment");
+			global.moment = moment;
+			complimentsModule.config.messages = [{ text: "Coucou", from: moment().format("YYYY-MM-DD"), to: "" }];
+			expect(complimentsModule.complimentArray()).toEqual(["Coucou"]);
+			delete global.moment;
+		});
+	});
 });

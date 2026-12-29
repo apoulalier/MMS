@@ -1,0 +1,40 @@
+.vigilance {
+  display: inline-block;
+  max-width: 100%;
+  font-size: var(--font-size-small);
+  line-height: 1.3;
+}
+
+/* La couleur est aussi écrite en toutes lettres : elle n'est jamais la seule information */
+.vigilance-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 0.6em;
+  margin-bottom: 0.35em;
+  padding: 0.3em 1em;
+  font-size: 1.25em;
+  border: 2px solid currentcolor;
+  border-radius: 0.5em;
+}
+
+.vigilance-orange {
+  color: #ff9f1c;
+}
+
+.vigilance-rouge {
+  color: #ff5a4f;
+}
+
+.vigilance-level {
+  font-weight: 700;
+}
+
+.vigilance-when {
+  color: var(--color-text);
+}
+
+.vigilance-source {
+  color: var(--color-text);
+}

@@ -2,6 +2,107 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.16.4
+
+- Compte à rebours : un événement avec une heure affiche « C'est l'heure ! » pendant une heure, puis laisse la place au
+  suivant ; sans heure, « C'est aujourd'hui ! » reste toute la journée. À gauche et à droite, ce message tient sur une ligne.
+
+## 1.16.3
+
+- Rappels et vigilance météo : le premier du mois s'écrit « 1er janvier » au lieu de « 1 janvier ».
+- Photos : les grandes villes étrangères sont écrites en français (Londres, Séville) et le drapeau du pays remplace l'icône
+  de carte. Les photos déjà sur le miroir changent aussi. Tout reste cherché sur le miroir, sans Internet.
+
+## 1.16.2
+
+- Connexion au Wi-Fi : l'écran donne le mot de passe du Wi-Fi « Miroir-… », protégé depuis MM 1.8.0, et dit quel Wi-Fi ne répond
+  plus après une longue coupure. Un miroir plus ancien garde son texte habituel.
+
+## 1.16.1
+
+- Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir (aussi en 1.8.2).
+
+## 1.16.0
+
+- Écran « Démarrage en cours… » : rond de chargement sous le texte, le même que sur l'écran de démarrage du Pi et le fond du
+  bureau (MM 1.7.0). La version s'affiche dessous, sans décaler le symbole.
+
+## 1.15.1
+
+- Écran d'activation : la personne qui a reçu le miroir en cadeau est invitée à saisir sa propre adresse e-mail (boutique).
+
+## 1.15.0
+
+- **MMM-Rugby** (nouveau, réservé aux administrateurs) : Top 14 et Pro D2 en carrousel, avec les résultats de la dernière
+  journée, les affiches de la prochaine et le classement (Config 2.7.0).
+
+## 1.14.0
+
+- **MMM-Vigilance** (nouveau) : bandeau de vigilance météo de Météo-France, alertes orange et rouges du département où
+  se trouve le miroir (Config 2.6.0), pour aujourd'hui et demain. Caché le reste du temps.
+
+## 1.13.1
+
+- Compte à rebours (1.13.0), corrections de la 1.12.4 et rappels de la 1.12.3 réunis dans une même version.
+
+## 1.13.0
+
+- **MMM-CompteARebours** (nouveau) : compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le
+  plus proche, choisi dans Config (2.5.0), avec un anneau qui se vide autour de chaque nombre. Calculé sur le miroir, sans Internet.
+
+## 1.12.4
+
+- **Mises à jour** : un miroir débranché pendant l'installation la reprend à son retour (avec Config 2.4.0), au lieu de rester
+  arrêté. Après 3 interruptions, il remet la version d'avant.
+- Photos : après une erreur de connexion, le diaporama repart dès que les photos reviennent.
+- Horloges du monde : le nom saisi est toujours affiché comme du texte.
+
+## 1.12.3
+
+- **Rappels** : un rappel par ligne, sous un titre avec sa barre comme les autres modules (« Rappels de demain »,
+  « Rappels du lundi 28 décembre »).
+
+## 1.12.2
+
+- Actualités : les rubriques d'un texte long se suivent sans retour à la ligne, leur nom en gras.
+
+## 1.12.0
+
+- **Actualités** : hauteur fixe, choisie dans Config (2.3.0). Un texte long (horoscope) défile par pages, rubrique par
+  rubrique ou à la fin d'une phrase, chacune le temps de la lire ; les autres modules ne bougent plus.
+- Actualités : les blocs faits seulement de liens (publicité, « lire la suite ») sont retirés. Les tags à supprimer en fin de
+  texte sont tous reconnus, même séparés par des espaces ou des « | ».
+
+## 1.11.0
+
+- **Apparence** : taille du texte « Petite » (Config 2.2.0), pour afficher plus de modules.
+
+## 1.10.0
+
+- **Apparence** : police du miroir au choix dans Config (2.1.0) : Roboto Condensed (par défaut), Nunito, Jost, Lora,
+  Atkinson Hyperlegible ou Inter. Elles sont installées avec le miroir (`mm-install.sh`) et marchent sans Internet.
+
+## 1.9.1
+
+- **Apparence** : espace entre les modules réglable dans Config (2.0.1) ; le contraste du texte n'est plus un réglage.
+- **Taille du module** (agenda, prévisions, météo horaire, tâches, Atmoce) : cinq tailles régulières, 12, 15, 20, 25 et
+  30 px (avant : 15, 15, 30, 65 et 75). « Petit », le choix par défaut, ne change pas.
+
+## 1.9.0
+
+- **Mot de la famille** : le module compliments affiche les messages datés réglés dans Config, à la place des compliments
+  ces jours-là (Config 1.34.0).
+- **MMM-Rappels** (nouveau) : rappelle ce qui revient régulièrement (poubelles, cantine…) la veille à partir de midi et le
+  jour même, et signale un jour férié (France, Belgique).
+- **Apparence** réglée dans Config : taille et contraste du texte, couleur des titres, marge autour de l'écran.
+- **Sécurité** : le titre et le lieu d'un événement s'affichent comme du texte (un titre contenant du HTML exécutait du
+  code dans la page du miroir), de même que l'album et le lieu des photos.
+- **Sécurité** : `config/device.token` et les fichiers `tokens.json` ne sont plus servis par le serveur du miroir.
+- Photos : la ville est cherchée dans une liste locale (`modules/MMM-Photos/villes.tsv.gz`, GeoNames, CC BY 4.0). Les
+  coordonnées GPS ne sont plus envoyées à OpenStreetMap. Les photos déjà en cache gardent leur lieu.
+- `domutils` 4.1 : corrige trois alertes npm (un flux d'actualités piégé pouvait bloquer le miroir).
+- `mm-check.sh` se lance tout seul sur GitHub pour chaque PR.
+
 ## 1.8.2
 
 - Compliments : les fêtes à souhaiter (trois prénoms) ne sont plus livrées avec le miroir.

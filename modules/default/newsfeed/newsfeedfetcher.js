@@ -5,6 +5,7 @@ const iconv = require("iconv-lite");
 const { htmlToText } = require("html-to-text");
 const Log = require("logger");
 const NodeHelper = require("node_helper");
+const { toParagraphs } = require("./paragraphs");
 const { getUserAgent } = require("#server_functions");
 const { scheduleTimer } = require("#module_functions");
 
@@ -48,6 +49,8 @@ const NewsfeedFetcher = function (url, reloadInterval, encoding, logFeedWarnings
 			const url = item.url || item.link || "";
 
 			if (title && pubdate) {
+				const paragraphs = toParagraphs(description);
+
 				// Convert HTML entities, codes and tag
 				description = htmlToText(description, {
 					wordwrap: false,
@@ -61,6 +64,7 @@ const NewsfeedFetcher = function (url, reloadInterval, encoding, logFeedWarnings
 				items.push({
 					title: title,
 					description: description,
+					paragraphs: paragraphs,
 					pubdate: pubdate,
 					url: url,
 					useCorsProxy: useCorsProxy,

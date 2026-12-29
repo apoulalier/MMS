@@ -107,6 +107,8 @@ Module.register("MMM-Photos", {
   socketNotificationReceived: function (notification, payload) {
     if (notification === "PHOTOS_UPDATED") {
       Log.info("[MMM-Photos] " + payload.length + " photos update.");
+      // Une erreur affichée a remplacé les photos à l'écran : repartir comme au premier envoi
+      if (this.errorMessage) this.currentIndex = -1;
       this.errorMessage = null;
       this.photos = payload;
 
@@ -132,6 +134,7 @@ Module.register("MMM-Photos", {
     if (notification === "AUTH_ERROR") {
       Log.error("[MMM-Photos] Auth error: " + payload);
       this.errorMessage = payload;
+      if (this.rotationTimer) { clearInterval(this.rotationTimer); this.rotationTimer = null; }
       this.updateDom();
     }
   },
@@ -197,9 +200,8 @@ Module.register("MMM-Photos", {
       info.innerHTML = "";
       let albumTitle = document.createElement("div");
       albumTitle.classList.add("albumTitle");
-      albumTitle.innerHTML = '<i class="fas fa-folder"></i>&nbsp;' + photo.folderName;
+      self.setIconText(albumTitle, "fas fa-folder", photo.folderName);
       // "database" source: the photo name (editable in the back-office) is shown instead of the album.
-      // textContent, not innerHTML: the name is typed by users.
       let nameTitle = document.createElement("div");
       nameTitle.classList.add("albumTitle"); // same style as the album title
       let nameIcon = document.createElement("i");
@@ -213,7 +215,16 @@ Module.register("MMM-Photos", {
       infoText.classList.add("infoText");
       let fileLocation = document.createElement("div");
       fileLocation.classList.add("fileLocation");
-      fileLocation.innerHTML = '<i class="fas fa-map"></i>&nbsp;' + photo.location;
+      self.setIconText(fileLocation, "fas fa-map", photo.location);
+      if (/^[a-z]{2}$/.test(photo.flag || "")) {
+        const mapIcon = fileLocation.firstChild;
+        const flag = document.createElement("img");
+        flag.className = "flag";
+        flag.alt = "";
+        flag.onerror = () => flag.replaceWith(mapIcon); // drapeau absent : la carte, comme avant
+        flag.src = `/node_modules/flag-icons/flags/4x3/${photo.flag}.svg`;
+        mapIcon.replaceWith(flag);
+      }
 
       if (photo.title) infoText.appendChild(nameTitle);
       else if (photo.folderName) infoText.appendChild(albumTitle);
@@ -228,6 +239,13 @@ Module.register("MMM-Photos", {
       self._preloadImg = null;
     };
     img.src = photo.url;
+  },
+
+  // Icon followed by a text. A text node, not innerHTML: album, name and place come from users or from the photo itself.
+  setIconText: function (element, iconClass, text) {
+    const icon = document.createElement("i");
+    icon.className = iconClass;
+    element.append(icon, "\u00a0" + (text || ""));
   },
 
   startRotation: function () {

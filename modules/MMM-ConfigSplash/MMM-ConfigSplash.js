@@ -1,4 +1,4 @@
-/* global Module, Log, io, config */
+/* global Module, Log, io, config, variablesApparence, feuillesPolice */
 
 /*
  * MMM-ConfigSplash
@@ -28,6 +28,8 @@
  * - Sans connexion Internet (vérifiée côté serveur toutes les 30 s) : « Pas de connexion Internet »
  *   en bas à gauche, jusqu'au retour de la connexion.
  *
+ * - Apparence choisie dans Config (police, taille du texte, couleur des titres, marge, espace entre les modules) : voir apparence.js.
+ *
  * Ce module n'a pas de position : il ne prend aucune place à l'écran.
  */
 Module.register("MMM-ConfigSplash", {
@@ -50,7 +52,17 @@ Module.register("MMM-ConfigSplash", {
 		totalSteps: 3, // 1 Connexion au réseau, 2 Activation, 3 Configuration
 		// true uniquement dans config/premiere-config.js : repère de la configuration de départ
 		// (affiche l'étape 3 même si l'état du serveur n'est pas encore connu).
-		premiereConfig: false
+		premiereConfig: false,
+		// Choix de la section « Apparence » de Config : { police, taille, accent, marge, espace } (voir apparence.js)
+		apparence: {}
+	},
+
+	getScripts () {
+		return [this.file("apparence.js")];
+	},
+
+	getStyles () {
+		return feuillesPolice(this.config.apparence);
 	},
 
 	// Phases de la connexion au réseau pendant lesquelles l'écran reste affiché.
@@ -58,6 +70,9 @@ Module.register("MMM-ConfigSplash", {
 	PHASES_RESEAU: ["recherche", "point-acces", "connexion", "demarrage", "erreur"],
 
 	start () {
+		for (const [nom, valeur] of Object.entries(variablesApparence(this.config.apparence))) {
+			document.documentElement.style.setProperty(nom, valeur);
+		}
 		window.mmSplashManaged = true; // désactive le filet de sécurité d'index.html
 		this.serverLost = false;
 		this.modulesReady = false;
@@ -264,11 +279,13 @@ Module.register("MMM-ConfigSplash", {
 				break;
 			case "point-acces":
 				titre = "Connectez votre miroir à votre Wi-Fi";
+				// Mot de passe : point d'accès protégé (MM 1.8.0). Tiré au hasard, il n'est écrit qu'ici et dans le QR code.
 				lignes = [
-					`Scannez ce code avec votre téléphone, ou rejoignez le Wi-Fi «\u00a0${ssidAp}\u00a0».`,
+					`Scannez ce code avec votre téléphone, ou rejoignez le Wi-Fi «\u00a0${ssidAp}\u00a0»${etat.motDePasse ? ` avec le mot de passe «\u00a0${etat.motDePasse}\u00a0»` : ""}.`,
 					`Sur la page qui s'ouvre, choisissez votre Wi-Fi (sinon : ${portail}).`
 				];
 				if (etat.echec) alerte = `La connexion à «\u00a0${etat.echec}\u00a0» a échoué : vérifiez le mot de passe et réessayez.`;
+				else if (etat.perdu) alerte = `Le Wi-Fi «\u00a0${etat.perdu}\u00a0» ne répond plus. S'il revient, le miroir s'y reconnecte tout seul.`;
 				break;
 			case "connexion":
 				titre = `Connexion à «\u00a0${etat.ssid || "votre Wi-Fi"}\u00a0» en cours…`;
@@ -310,7 +327,7 @@ Module.register("MMM-ConfigSplash", {
 		if (miroir.activationUrl) {
 			lignes = [
 				"Scannez ce code avec votre téléphone.",
-				"Saisissez l'adresse e-mail de votre commande : vous recevrez un code pour activer votre miroir."
+				"Saisissez l'adresse e-mail de votre commande, ou la vôtre si ce miroir vous a été offert : vous recevrez un code pour l'activer."
 			];
 		} else {
 			lignes = ["Ce miroir n'est encore rattaché à aucun compte : contactez l'Atelier en indiquant l'identifiant ci-dessous."];

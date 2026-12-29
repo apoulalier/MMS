@@ -74,7 +74,16 @@
 		"*.js": "eslint --fix",
 		"*.css": "stylelint --fix"
 	},
+	"overrides": {
+		"domutils": "^4.1.2",
+		"semver": "^7.8.6"
+	},
 	"dependencies": {
+		"@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+		"@fontsource/inter": "^5.3.2",
+		"@fontsource/jost": "^5.3.1",
+		"@fontsource/lora": "^5.3.1",
+		"@fontsource/nunito": "^5.3.1",
 		"@fontsource/roboto": "^5.2.9",
 		"@fontsource/roboto-condensed": "^5.2.8",
 		"@fortawesome/fontawesome-free": "^7.1.0",
@@ -86,6 +95,7 @@
 		"eslint": "^9.39.2",
 		"express": "^5.2.1",
 		"feedme": "^2.0.2",
+		"flag-icons": "^7.10.0",
 		"helmet": "^8.1.0",
 		"html-to-text": "^9.0.5",
 		"iconv-lite": "^0.7.1",
@@ -129,8 +139,5 @@
 	},
 	"engines": {
 		"node": ">=22.21.1 <23 || >=24"
-	},
-	"overrides": {
-		"semver": "^7.8.6"
 	}
 }

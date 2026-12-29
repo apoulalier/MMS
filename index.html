@@ -180,6 +180,55 @@
         font-size: 17px;
         letter-spacing: 3px;
       }
+      /* Rond de chargement : même taille, même place et même vitesse que sur l'écran de démarrage du Pi et le
+         fond du bureau (dépôt mm, symira-rond.png). Hors du texte, pour ne pas décaler le symbole. */
+      #mm-splash .mm-splash-rond {
+        display: none;
+      }
+      #mm-splash.mm-splash-demarrage .mm-splash-rond {
+        display: block;
+        position: absolute;
+        top: calc(50% + 209px);
+        left: calc(50% - 28px);
+        width: 56px;
+        height: 56px;
+        animation: mm-splash-tour 1.2s linear infinite;
+      }
+      #mm-splash .mm-splash-rond::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(rgba(212, 176, 106, 0), #d4b06a 300deg, transparent 300deg);
+        mask: radial-gradient(circle, transparent 23.5px, #000 24px 27.5px, transparent 28px);
+      }
+      /* Bout arrondi, à 300° */
+      #mm-splash .mm-splash-rond::after {
+        content: "";
+        position: absolute;
+        top: 13px;
+        left: 3.5px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #d4b06a;
+      }
+      /* À l'arrêt une fois l'écran effacé : une animation invisible occuperait le Pi en permanence. */
+      #mm-splash.mm-splash-hidden .mm-splash-rond {
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        animation-play-state: paused;
+      }
+      #mm-splash.mm-splash-demarrage .mm-splash-version {
+        position: absolute;
+        top: calc(50% + 297px);
+        margin-top: 0;
+      }
+      @keyframes mm-splash-tour {
+        to {
+          transform: rotate(360deg);
+        }
+      }
       /* Étape 3 sur 3 (MMM-ConfigSplash) : bandeau en bas, par-dessus « Ma première config ». */
       #mm-etape3 {
         position: fixed;
@@ -278,6 +327,7 @@
       <div class="mm-splash-sub"></div>
       <div class="mm-splash-dots"><span></span><span></span><span></span></div>
       <div class="mm-splash-etape"></div>
+      <div class="mm-splash-rond"></div>
       <div class="mm-splash-version"></div>
     </div>
     <script type="text/javascript">

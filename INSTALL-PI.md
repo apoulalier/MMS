@@ -9,6 +9,8 @@ Ce dépôt privé regroupe MagicMirror (fork de MagicMirrorOrg/MagicMirror) et n
 | `modules/MMM-GoogleBirthdaysProvider` | fork de PalatinCoder/MMM-GoogleBirthdaysProvider | Anniversaires Google Contacts |
 | `modules/MMM-Worldclock`              | fork de ulrichwisser/MMM-Worldclock              | Horloges mondiales            |
 | `modules/MMM-Atmoce`                  | écrit pour Symira                                | Énergie (passerelle Atmoce)   |
+| `modules/MMM-Vigilance`               | écrit pour Symira                                | Vigilance météo (par Config)  |
+| `modules/MMM-Rugby`                   | écrit pour Symira                                | Top 14 et Pro D2 (par Config) |
 
 Aucun secret n'est dans Git. Ces fichiers restent uniquement sur le Pi :
 
@@ -120,11 +122,11 @@ git merge v2.37.0          # la version voulue
 # puis fusionner via une PR
 ```
 
-## Vérifications (remplacent GitHub Actions)
+## Vérifications
 
 Les workflows GitHub Actions hérités de MagicMirror ont été retirés : ils testaient le cœur
-officiel, pas nos modules. À la place, lance `./mm-check.sh` sur un PC avant de fusionner une
-mise à jour (`./mm-check.sh --rapide` pour ne vérifier que les modules). Il installe au besoin
+officiel, pas nos modules. À la place, `./mm-check.sh` se lance sur chaque PR
+(`.github/workflows/test.yml`), et à la main sur un PC avant de fusionner une mise à jour (`./mm-check.sh --rapide` pour ne vérifier que les modules). Il installe au besoin
 les dépendances de développement (sans télécharger Electron), vérifie que chaque module se
 charge, puis lance eslint et les tests unitaires de MagicMirror.
 

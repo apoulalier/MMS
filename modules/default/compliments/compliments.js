@@ -19,7 +19,9 @@ Module.register("compliments", {
 		afternoonStartTime: 12,
 		afternoonEndTime: 17,
 		random: true,
-		specialDayUnique: false
+		specialDayUnique: false,
+		// Messages de la famille (Config) : { text, from: "2026-12-24", to: "2026-12-26" ou "", yearly: true | false }
+		messages: []
 	},
 	compliments_new: null,
 	refreshMinimumDelay: 15 * 60 * 1000, // 15 minutes
@@ -42,7 +44,7 @@ Module.register("compliments", {
 
 		if (this.config.remoteFile !== null) {
 			const response = await this.loadComplimentFile();
-			this.config.compliments = JSON.parse(response);
+			if (response) this.config.compliments = JSON.parse(response);
 			this.updateDom();
 			if (this.config.remoteFileRefreshInterval !== 0) {
 				if ((this.config.remoteFileRefreshInterval >= this.refreshMinimumDelay) || window.mmTestMode === "true") {
@@ -128,6 +130,25 @@ Module.register("compliments", {
 	},
 
 	/**
+	 * Messages de la famille à afficher ce jour-là. Tant qu'il y en a, ils remplacent les compliments.
+	 * @param {string} today date du jour, « 2026-12-24 »
+	 * @returns {string[]} textes des messages
+	 */
+	messagesOf (today) {
+		// Un 29 février se fête le 28 les années non bissextiles
+		const leap = new Date(Date.UTC(Number(today.slice(0, 4)), 1, 29)).getUTCMonth() === 1;
+		const dayOf = (date) => (!leap && date.endsWith("02-29") ? "02-28" : date.slice(5));
+		return this.config.messages.filter(({ text, from, to, yearly }) => {
+			if (!text || !from) return false;
+			const end = to || from;
+			if (!yearly) return from <= today && today <= end;
+			const [first, last, day] = [dayOf(from), dayOf(end), today.slice(5)];
+			// Période à cheval sur deux années (du 30 décembre au 2 janvier)
+			return first <= last ? first <= day && day <= last : day >= first || day <= last;
+		}).map(({ text }) => text);
+	},
+
+	/**
 	 * Retrieve an array of compliments for the time of the day.
 	 * @returns {string[]} array with compliments for the time of the day.
 	 */
@@ -135,6 +156,8 @@ Module.register("compliments", {
 		const now = moment();
 		const hour = now.hour();
 		const date = now.format("YYYY-MM-DD");
+		const messages = this.messagesOf(date);
+		if (messages.length) return messages;
 		let compliments = [];
 
 		// Add time of day compliments
