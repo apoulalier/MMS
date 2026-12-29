@@ -91,7 +91,7 @@ const Rappels = {
     if (!days.length) return null;
     const next = Math.min(...days);
     if (next === today + 1) return show("Rappels de demain", next);
-    const nextDate = new Date(next * this.DAY_MS).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    const nextDate = new Date(next * this.DAY_MS).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/\b1 /, "1er ");
     return show(`Rappels du ${nextDate}`, next);
   }
 };

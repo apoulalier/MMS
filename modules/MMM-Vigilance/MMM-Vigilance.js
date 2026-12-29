@@ -72,7 +72,7 @@ const Vigilance = {
   source (updatedAt, now, department) {
     const date = new Date(updatedAt);
     const today = this.daysFrom(now, date) === 0;
-    const day = today ? "" : `le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} `;
+    const day = today ? "" : `le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/\b1 /, "1er ")} `;
     return `${department ? `${department} · ` : ""}Météo-France, mis à jour ${day}à ${this.hour(date)}`;
   }
 };
