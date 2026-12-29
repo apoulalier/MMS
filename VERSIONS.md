@@ -2,6 +2,12 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.18.0
+
+- **Écran éteint la nuit** : l'écran se met en veille et se rallume aux heures choisies dans Config 2.12.0, même sans Internet
+  et sans redémarrer. Débrancher puis rebrancher le miroir le rallume tout de suite. Demande `wlopm` (MM 1.9.0) ; sur un
+  miroir déjà installé : `sudo apt install wlopm`. Sans lui, l'écran reste allumé.
+
 ## 1.16.4
 
 - Compte à rebours : un événement avec une heure affiche « C'est l'heure ! » pendant une heure, puis laisse la place au
