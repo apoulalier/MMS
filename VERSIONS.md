@@ -4,8 +4,13 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.17.0
 
-- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.10.0) ; classement des coupes par poules, date des
+- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.11.0) ; classement des coupes par poules, date des
   derniers matchs du XV de France.
+
+## 1.16.2
+
+- Connexion au Wi-Fi : l'écran donne le mot de passe du Wi-Fi « Miroir-… », protégé depuis MM 1.8.0, et dit quel Wi-Fi ne répond
+  plus après une longue coupure. Un miroir plus ancien garde son texte habituel.
 
 ## 1.16.1
 
