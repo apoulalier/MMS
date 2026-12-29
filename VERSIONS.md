@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.16.4
+
+- Compte à rebours : un événement avec une heure affiche « C'est l'heure ! » pendant une heure, puis laisse la place au
+  suivant ; sans heure, « C'est aujourd'hui ! » reste toute la journée. À gauche et à droite, ce message tient sur une ligne.
+
 ## 1.16.3
 
 - Rappels et vigilance météo : le premier du mois s'écrit « 1er janvier » au lieu de « 1 janvier ».

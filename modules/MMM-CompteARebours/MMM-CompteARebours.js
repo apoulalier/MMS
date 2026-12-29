@@ -2,39 +2,44 @@
  * Module : MMM-CompteARebours
  *
  * Compte à rebours en direct (jours, heures, minutes, secondes) jusqu'à l'événement le plus proche. Autour de chaque
- * nombre, un anneau de la couleur de l'événement se vide avec le temps. À l'heure dite, il affiche « C'est aujourd'hui ! » jusqu'à minuit, puis passe au suivant. Tout est calculé ici, sans réseau.
+ * nombre, un anneau de la couleur de l'événement se vide avec le temps. Ensuite : « C'est l'heure ! » pendant une heure si
+ * l'événement a une heure, sinon « C'est aujourd'hui ! » toute la journée ; puis il passe au suivant. Tout est calculé ici,
+ * sans réseau.
  *
  * items : [{ name: "Vacances", date: "2027-02-06", time: "16:30" (vide : minuit), yearly: false, icon, color }]
  * showFrom : n'afficher un événement que dans ses N derniers jours (0 : dès maintenant)
  */
 const CompteARebours = {
+  HOUR_MS: 60 * 60 * 1000,
   DAY_MS: 24 * 60 * 60 * 1000,
   FULL_RING_DAYS: 90, // anneau des jours plein à 90 jours ou plus, sinon à showFrom jours
 
-  /** Prochaine échéance d'un événement (Date, heure du miroir), ou null s'il est passé ou mal réglé. */
+  TIME: /^(\d{2}):(\d{2})$/,
+
+  /** Échéance d'un événement (Date, heure du miroir), gardée tant que son message s'affiche ; null s'il est passé ou mal réglé. */
   target ({ name, date, time, yearly }, now) {
     const [, year, month, day] = (/^(\d{4})-(\d{2})-(\d{2})$/.exec(date) || []).map(Number);
     if (!name || !year) return null;
-    const [, hour, minute] = (/^(\d{2}):(\d{2})$/.exec(time) || [0, 0, 0]).map(Number);
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const [, hour, minute] = (this.TIME.exec(time) || [0, 0, 0]).map(Number);
     // 29 février : le 28 les autres années
     const on = (y) => new Date(y, month - 1, Math.min(day, new Date(y, month, 0).getDate()), hour, minute);
-    const first = on(year);
-    if (first >= midnight) return first;
-    if (!yearly) return null;
-    const next = on(now.getFullYear());
-    return next >= midnight ? next : on(now.getFullYear() + 1);
+    // Message affiché une heure, ou jusqu'à minuit sans heure choisie
+    const visible = (date) => now < (this.TIME.test(time) ? date.getTime() + this.HOUR_MS : new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
+    const thisYear = now.getFullYear();
+    const years = yearly ? [year, thisYear - 1, thisYear, thisYear + 1].filter((y) => y >= year) : [year]; // 31 décembre à 23 h 30 : encore affiché le 1er janvier
+    return years.map(on).find(visible) || null;
   },
 
-  /** Événement à afficher : { name, icon, color, left } (left : millisecondes restantes, 0 le jour venu), ou null. */
+  /** Événement à afficher : { name, icon, color, left, message } (left : millisecondes restantes, 0 le moment venu), ou null. */
   current ({ items, showFrom }, now) {
     const events = items
       .map((item) => ({ item, target: this.target(item, now) }))
       .filter(({ target }) => target && (!showFrom || target - now <= showFrom * this.DAY_MS))
       .sort((a, b) => a.target - b.target);
     if (!events.length) return null;
-    const { item: { name, icon, color }, target } = events[0];
-    return { name, icon, color, left: Math.max(0, target - now) };
+    // Plusieurs déjà arrivés : le dernier, pour ne pas manquer « C'est l'heure ! »
+    const { item: { name, icon, color, time }, target } = events.filter((event) => event.target <= now).pop() || events[0];
+    return { name, icon, color, left: Math.max(0, target - now), message: this.TIME.test(time) ? "C'est l'heure !" : "C'est aujourd'hui !" };
   },
 
   /** Durée découpée : [{ value: "05", unit: "heures", ring: 5 / 24 (part de l'anneau) }, …], des jours aux secondes. */
@@ -104,14 +109,14 @@ if (typeof Module !== "undefined") {
         return div;
       };
       wrapper.className = "compte-a-rebours";
-      const { name, icon, color, left } = this.event;
+      const { name, icon, color, left, message } = this.event;
       const title = add(wrapper, "medium bright", name);
       const symbol = document.createElement("span");
       symbol.className = `fas fa-${String(icon || "star").replace(/[^a-z0-9-]/gi, "")}`;
       symbol.style.color = color || "";
       title.prepend(symbol);
       if (left === 0) {
-        add(wrapper, "compte-a-rebours-jour bright light", "C'est aujourd'hui !");
+        add(wrapper, "compte-a-rebours-jour bright light", message);
         return wrapper;
       }
       const rings = add(wrapper, "compte-a-rebours-anneaux");
