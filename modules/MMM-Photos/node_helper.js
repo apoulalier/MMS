@@ -225,7 +225,6 @@ module.exports = NodeHelper.create({
 
       const gps = exifData.GPS || {};
       const exif = exifData.Exif || {};
-      const th = exifData["0th"] || {};
 
       const latDMS = gps[piexif.GPSIFD.GPSLatitude];
       const latRef = gps[piexif.GPSIFD.GPSLatitudeRef];
@@ -238,16 +237,18 @@ module.exports = NodeHelper.create({
       if (latitude !== null && latRef === "S") latitude = -latitude;
       if (longitude !== null && lonRef === "W") longitude = -longitude;
 
+      const place = placeOf(latitude, longitude); // cherché à la lecture : une photo déjà en cache suit la liste des villes
       return {
         dateTaken: exif[piexif.ExifIFD.DateTimeOriginal] ? this._fromExifDate(exif[piexif.ExifIFD.DateTimeOriginal]) : null,
         latitude: latitude || null,
         longitude: longitude || null,
         folderName: exif[piexif.ExifIFD.UserComment] || null,
-        location: th[piexif.ImageIFD.ImageDescription] ? th[piexif.ImageIFD.ImageDescription]: null,
+        location: place ? place.name : null,
+        flag: place ? place.flag : null, // code du pays, pour le drapeau
       };
     } catch (e) {
       console.warn("[WARNING] Impossible de lire les EXIF:", e.message);
-      return { dateTaken: null, latitude: null, longitude: null, folderName: null, location: null };
+      return { dateTaken: null, latitude: null, longitude: null, folderName: null, location: null, flag: null };
     }
   },
 
@@ -276,9 +277,6 @@ module.exports = NodeHelper.create({
       exifObj["GPS"][piexif.GPSIFD.GPSLongitude] = this._convertDecimalToDms(exifData.longitude);
       exifObj["GPS"][piexif.GPSIFD.GPSLatitudeRef] = exifData.latitude >= 0 ? "N" : "S";
       exifObj["GPS"][piexif.GPSIFD.GPSLongitudeRef] = exifData.longitude >= 0 ? "E" : "W";
-      // Lieu inconnu : on garde quand même la date et les coordonnées (piexif.dump échoue sur une valeur nulle).
-      const place = placeOf(exifData.latitude, exifData.longitude);
-      if (place) exifObj["0th"][piexif.ImageIFD.ImageDescription] = place;
     }
 
     try {
@@ -539,6 +537,7 @@ _fromExifDate: function(exifStr) {
       title: photo.name || null, // nom de la photo, modifiable dans le back-office : affiché à la place de l'album
       dateTaken: meta.dateTaken,
       location: meta.location,
+      flag: meta.flag,
     };
   },
 
@@ -651,6 +650,7 @@ _fromExifDate: function(exifStr) {
             folderName: exifData?.folderName,
             dateTaken: exifData?.dateTaken, // Date de prise de vue
             location: exifData?.location,  // Ville et pays
+            flag: exifData?.flag,
           });
         } catch (dlErr) {
           console.error(`[MMM-Photos] Error (${photo.name}):`, dlErr.message);

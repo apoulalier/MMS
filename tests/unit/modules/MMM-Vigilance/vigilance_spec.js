@@ -48,5 +48,6 @@ describe("MMM-Vigilance", () => {
 		expect(Vigilance.source(at(23, 16, 4).toISOString(), NOW)).toBe("Météo-France, mis à jour à 16 h 04");
 		expect(Vigilance.source(at(23, 16).toISOString(), NOW, "Finistère")).toBe("Finistère · Météo-France, mis à jour à 16 h");
 		expect(Vigilance.source(at(22, 16).toISOString(), NOW)).toBe("Météo-France, mis à jour le 22 décembre à 16 h");
+		expect(Vigilance.source(new Date(2027, 0, 1, 16).toISOString(), new Date(2027, 0, 3, 9))).toBe("Météo-France, mis à jour le 1er janvier à 16 h");
 	});
 });

@@ -37,6 +37,10 @@ describe("MMM-Rappels", () => {
 		expect(at("2026-12-31", 9)).toBeNull();
 		expect(at("2026-12-31", 9, true)).toEqual({ title: "Rappels du mardi 12 janvier", items: [jaune], holiday: false });
 		expect(at("2026-12-28", 9, true).title).toBe("Rappels de demain");
+		const title = (date) => Rappels.reminder({ items: [{ ...jaune, date }], showNext: true, holidays: "" }, "2026-12-29", 9).title;
+		expect(title("2027-01-01")).toBe("Rappels du vendredi 1er janvier");
+		expect(title("2027-01-11")).toBe("Rappels du lundi 11 janvier");
+		expect(title("2027-01-21")).toBe("Rappels du jeudi 21 janvier");
 	});
 
 	it("signale un jour férié, selon le pays", () => {

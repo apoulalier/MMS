@@ -216,6 +216,15 @@ Module.register("MMM-Photos", {
       let fileLocation = document.createElement("div");
       fileLocation.classList.add("fileLocation");
       self.setIconText(fileLocation, "fas fa-map", photo.location);
+      if (/^[a-z]{2}$/.test(photo.flag || "")) {
+        const mapIcon = fileLocation.firstChild;
+        const flag = document.createElement("img");
+        flag.className = "flag";
+        flag.alt = "";
+        flag.onerror = () => flag.replaceWith(mapIcon); // drapeau absent : la carte, comme avant
+        flag.src = `/node_modules/flag-icons/flags/4x3/${photo.flag}.svg`;
+        mapIcon.replaceWith(flag);
+      }
 
       if (photo.title) infoText.appendChild(nameTitle);
       else if (photo.folderName) infoText.appendChild(albumTitle);

@@ -2,6 +2,12 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.16.3
+
+- Rappels et vigilance météo : le premier du mois s'écrit « 1er janvier » au lieu de « 1 janvier ».
+- Photos : les grandes villes étrangères sont écrites en français (Londres, Séville) et le drapeau du pays remplace l'icône
+  de carte. Les photos déjà sur le miroir changent aussi. Tout reste cherché sur le miroir, sans Internet.
+
 ## 1.16.2
 
 - Connexion au Wi-Fi : l'écran donne le mot de passe du Wi-Fi « Miroir-… », protégé depuis MM 1.8.0, et dit quel Wi-Fi ne répond
