@@ -5,8 +5,6 @@
  * see https://open-meteo.com/
  */
 
-// https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api
-const GEOCODE_BASE = "https://api.bigdatacloud.net/data/reverse-geocode-client";
 const OPEN_METEO_BASE = "https://api.open-meteo.com/v1";
 
 // City name lookups in progress or done, by request URL, shared by all weather modules
@@ -346,19 +344,19 @@ WeatherProvider.register("openmeteo", {
 		return data;
 	},
 
-	// Reverse geocoding from latitude and longitude provided.
+	// City name from latitude and longitude, given by the mirror's own server (/lieu, see getCity).
 	// One request per place, shared by every weather module of the mirror (current, hourly, forecast often use the same
 	// lat/lon): several identical requests at start-up could leave some headers without the city name. The header is
 	// redrawn as soon as the name arrives (it may come after the weather), and a failed lookup is retried on the next
 	// weather update.
 	fetchLocation () {
 		if (this.fetchedLocationName) return;
-		const url = `${GEOCODE_BASE}?latitude=${this.config.lat}&longitude=${this.config.lon}&localityLanguage=${this.config.lang}`;
+		const url = `lieu?lat=${encodeURIComponent(this.config.lat)}&lon=${encodeURIComponent(this.config.lon)}`;
 		const cache = OpenMeteoLocations;
 		if (!cache[url]) {
 			cache[url] = Promise.resolve()
 				.then(() => this.fetchData(url))
-				.then((data) => (data && data.city ? `${data.city}, ${data.principalSubdivisionCode}` : null))
+				.then((data) => (data && data.city) || null)
 				.catch((request) => {
 					Log.error("[weatherprovider.openmeteo] Could not load data ... ", request);
 					return null;

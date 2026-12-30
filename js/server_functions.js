@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const Log = require("logger");
+const { placeOf } = require("../modules/MMM-Photos/lieux");
 
 const startUp = new Date();
 
@@ -227,4 +228,35 @@ function getConfigFilePath () {
 	return path.resolve(global.configuration_file || `${global.root_path}/config/config.js`);
 }
 
-module.exports = { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars, getEnvVarsAsObj, getUserAgent, getConfigFilePath };
+const cities = new Map(); // positions déjà cherchées
+
+/**
+ * Ville des blocs météo : { city }. En France, la commune exacte d'après ses limites (geo.api.gouv.fr, service de l'État,
+ * sans clé, Licence Ouverte 2.0). Ailleurs, la ville la plus proche dans la liste locale des photos.
+ * @param {Request} req - the request
+ * @param {Response} res - the result
+ * @returns {Promise<void>} 502 si le service ne répond pas : le bloc météo redemandera, plutôt que d'afficher une voisine
+ */
+async function getCity (req, res) {
+	const [lat, lon] = [req.query.lat, req.query.lon].map(parseFloat);
+	if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) {
+		res.json({ city: null });
+		return;
+	}
+	const point = `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+	if (!cities.has(point)) {
+		try {
+			const response = await fetch(`https://geo.api.gouv.fr/communes?${point}&fields=nom&format=json`, { signal: AbortSignal.timeout(5000) });
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			const [commune] = await response.json();
+			cities.set(point, commune?.nom ?? placeOf(lat, lon)?.city ?? null);
+		} catch (error) {
+			Log.warn(`Ville des blocs météo : geo.api.gouv.fr ne répond pas (${error.message})`);
+			res.status(502).json({ city: null });
+			return;
+		}
+	}
+	res.json({ city: cities.get(point) });
+}
+
+module.exports = { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars, getCity, getEnvVarsAsObj, getUserAgent, getConfigFilePath };
