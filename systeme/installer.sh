@@ -105,13 +105,9 @@ appliquer() {
   install -d -m 755 "$LIB"
   install -m 755 miroir-systeme.sh getconfigmm-boucle.sh "$LIB/"
   install -m 755 mm-display.sh /usr/local/bin/mm-display.sh
-  install -m 644 miroir-systeme.service miroir-systeme.timer getconfigmm.service ../systemd/magicmirror-*.service "$SYSTEMD/"
-  # Wi-Fi : dans ce dossier à partir de MM 1.12.0.
-  if [ -f wifi-setup.sh ]; then
-    install -m 755 wifi-setup.sh "$LIB/"
-    install -m 644 wifi-portal.js "$LIB/"
-    install -m 644 miroir-wifi.service "$SYSTEMD/"
-  fi
+  install -m 644 miroir-systeme.service miroir-systeme.timer getconfigmm.service miroir-wifi.service ../systemd/magicmirror-*.service "$SYSTEMD/"
+  install -m 755 wifi-setup.sh "$LIB/"
+  install -m 644 wifi-portal.js "$LIB/"
 
   mapfile -t liste < <(manquants)
   for p in "${liste[@]}"; do "${APT[@]}" install --no-download "$p" || echo "  ⚠️  $p non installé"; done
@@ -132,7 +128,7 @@ appliquer() {
   fi
   systemctl daemon-reload
   systemctl enable --now miroir-systeme.timer
-  systemctl enable getconfigmm.service
+  systemctl enable getconfigmm.service miroir-wifi.service
 }
 
 relancer() {
@@ -140,6 +136,8 @@ relancer() {
   for s in magicmirror-server getconfigmm magicmirror-display; do
     if systemctl is-enabled --quiet "$s.service"; then systemctl restart "$s.service"; fi
   done
+  # Script du Wi-Fi : relancé seulement si le cadre est connecté, jamais pendant que le client choisit son réseau.
+  if [ "$(jq -r '.phase // empty' /run/miroir-wifi/etat.json 2> /dev/null)" = connecte ]; then systemctl restart miroir-wifi.service; fi
 }
 
 # Répond, et tient encore 20 s plus tard.
@@ -153,7 +151,7 @@ etat_ok() {
   curl -fs -o /dev/null --max-time 5 "http://localhost:$1/" && service_ok magicmirror-server && service_ok magicmirror-display && service_ok getconfigmm
 }
 page_wifi_ok() {
-  [ -f "$LIB/wifi-portal.js" ] || return 0
+  [ -f "$LIB/wifi-portal.js" ] || return 0      # cadre d'avant le Wi-Fi
   local d pid ok=1
   d="$(mktemp -d)"; chown mm "$d"
   runuser -u mm -- env RUN="$d" DEPOT="$d" AP_IP=127.0.0.1 RUN_AS= PORT=18099 /usr/bin/node "$LIB/wifi-portal.js" > /dev/null 2>&1 &

@@ -4,11 +4,11 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.22.0
 
-- **Node.js et les parties système se mettent à jour à distance** (dossier `systeme/`) : services, droits de `mm`, correctifs
-  automatiques, paquets. Le service `miroir-systeme`, en root, suit la version de MMS installée : la nuit, ou juste après une
+- **Node.js et les parties système se mettent à jour à distance** (dossier `systeme/`) : services, Wi-Fi, droits de `mm`,
+  correctifs automatiques, paquets. Le service `miroir-systeme`, en root, suit la version de MMS installée : la nuit, ou juste après une
   mise à jour demandée dans Config. Il vérifie le cadre et remet l'état d'avant en cas d'échec, même sans Internet.
 - Node.js reste en 24. Appareils déjà installés : une commande à lancer une fois, voir `INSTALL-PI.md`.
-- La page et le service du Wi-Fi y entreront après la publication de MM 1.12.0.
+- Le Wi-Fi protégé de MM 1.12.0 en fait partie : les cadres déjà installés le reçoivent avec ce service.
 
 ## 1.21.0
 
