@@ -9,7 +9,8 @@ import stylistic from "@stylistic/eslint-plugin";
 import vitest from "eslint-plugin-vitest";
 
 export default defineConfig([
-	globalIgnores(["config/**", "modules/**/*", "!modules/default/**", "js/positions.js"]),
+	// wifi-portal.js : même fichier que dans le dépôt MM (un test y compare les deux), à son style
+	globalIgnores(["systeme/wifi-portal.js", "config/**", "modules/**/*", "!modules/default/**", "js/positions.js"]),
 	{
 		files: ["**/*.js"],
 		languageOptions: {
