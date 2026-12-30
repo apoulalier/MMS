@@ -5,7 +5,7 @@
 
 - **Au démarrage** : « Chargement… » sur fond noir (défini dans `index.html`), qui s'efface en fondu quand tous les modules sont prêts.
 - **Étape 1 sur 3, connexion au réseau** : tant que `wifi-setup.sh` (dépôt mm) cherche le réseau ou attend que le client
-  choisisse son Wi-Fi, l'écran l'explique (« Connexion au réseau… », QR code et mot de passe du point d'accès « Miroir-<PI_ID> »,
+  choisisse son Wi-Fi, l'écran l'explique (« Connexion au réseau… », QR code et mot de passe du point d'accès « Cadre-<PI_ID> »,
   Wi-Fi qui ne répond plus, échec du mot de passe…), avec « Étape 1 sur 3 » en bas (étapes : réseau, activation, configuration ; le démarrage n'est pas numéroté). L'état est lu par `node_helper.js` dans
   `/run/miroir-wifi/etat.json` ; sans ce fichier, rien ne change.
 - **Étape 2 sur 3, activation** : tant que le miroir n'est rattaché à aucun compte, l'écran reste affiché avec le QR code
