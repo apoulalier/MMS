@@ -1,0 +1,10 @@
+[Unit]
+Description=Passage régulier de miroir-systeme (parties système du cadre)
+
+[Timer]
+OnBootSec=4min
+OnUnitInactiveSec=10min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

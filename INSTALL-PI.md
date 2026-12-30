@@ -137,3 +137,32 @@ ici), ces fusions ne touchent pas à `modules/MMM-*`.
 
 On modifie directement les fichiers dans `modules/MMM-…` et on committe dans ce dépôt.
 Les anciens dépôts séparés des modules ne sont plus utilisés (à archiver sur GitHub).
+
+## Parties système : Node.js, services, droits, correctifs
+
+Le dossier `systeme/` contient ce qui demande les droits administrateur. Sur le cadre, `miroir-systeme.timer` lance
+`/usr/local/lib/miroir/miroir-systeme.sh` toutes les 10 minutes. Si la version de MMS installée apporte un `systeme/VERSION`
+plus grand, il télécharge cette version sur GitHub, l'installe, vérifie le serveur, l'affichage, la page Wi-Fi et les droits,
+puis revient à l'état d'avant en cas d'échec. Il passe la nuit (3 h à 5 h), ou dans l'heure qui suit une mise à jour de MMS.
+
+**Changer quelque chose sur tous les cadres** : modifier `systeme/` (ou `systemd/`) et **augmenter `systeme/VERSION`**, sinon rien
+n'est installé (les tests le vérifient). Pour Node.js, changer aussi le numéro dans `systeme/NODE`. MMS doit fonctionner avec
+l'ancienne et la nouvelle version de Node.js, à cause du retour en arrière. Un nouveau fichier installé doit être ajouté à la
+liste `fichiers` de `installer.sh`.
+
+**Cadre déjà installé** : une seule fois, avec le compte administrateur (remplacer la version) :
+
+```bash
+V=v1.22.0
+curl -fsSLo /tmp/miroir-systeme.sh https://raw.githubusercontent.com/apoulalier/MMS/$V/systeme/miroir-systeme.sh
+sudo bash /tmp/miroir-systeme.sh --version $V
+```
+
+**Essayer un autre Node.js** sur le cadre de test, puis revenir :
+
+```bash
+sudo /usr/local/lib/miroir/miroir-systeme.sh --version $V --node 26
+sudo /usr/local/lib/miroir/miroir-systeme.sh --version $V
+```
+
+Résultat : `cat /var/lib/miroir-systeme/etat.json`, `journalctl -u miroir-systeme`, et la fiche du cadre dans Config.

@@ -1,0 +1,22 @@
+# Passage du miroir vers Config (getconfigmm.sh), en boucle, installé par try.sh.
+# Le rythme vient de Config (1 min par défaut) : voir getconfigmm-boucle.sh.
+# Journal : journalctl -u getconfigmm
+[Unit]
+Description=Passage du miroir vers Config (getconfigmm.sh)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=mm
+Group=mm
+EnvironmentFile=/etc/magicmirror/device.env
+Environment=MM_DIR=/home/mm/MagicMirror
+RuntimeDirectory=getconfigmm
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/lib/miroir/getconfigmm-boucle.sh
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

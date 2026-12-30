@@ -1,0 +1,16 @@
+# Point d'accès Wi-Fi de configuration du miroir (softAP), installé par try.sh.
+# Au démarrage : sans câble ni Wi-Fi connu au bout de 60 s, ouvre « Cadre-<PI_ID> ».
+# Reste ensuite actif : le rouvre après 10 minutes de coupure.
+# Journal : journalctl -u miroir-wifi
+[Unit]
+Description=Point d'accès Wi-Fi de configuration du miroir
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/miroir/wifi-setup.sh
+Restart=no
+
+[Install]
+WantedBy=multi-user.target
