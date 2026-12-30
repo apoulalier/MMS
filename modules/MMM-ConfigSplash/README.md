@@ -20,6 +20,10 @@
   `premiereConfig: true` (mise dans `premiere-config.js`) affiche le bandeau de l'étape 3.
 - **Apparence** : l'option `apparence` (`police`, `taille`, `accent`, `marge`, `espace`), remplie par la section « Apparence » de
   Config, change la police, la taille du texte, la couleur des titres, la marge et l'espace entre les modules (`apparence.js`).
+- **Écran éteint la nuit** (`ecran.js`) : l'écran se met en veille et se rallume aux heures choisies dans Config (« Éteindre
+  l'écran la nuit »), lues dans `config/miroir-etat.json` (`ecran`). Il faut `wlopm` (`sudo apt install wlopm`) et le droit
+  d'écrire l'état de la prise HDMI (MM 1.9.0) ; sinon l'écran reste allumé et le journal du serveur dit pourquoi. Jamais
+  éteint avant la configuration, pendant le choix du Wi-Fi, dans les 15 minutes après un démarrage du Pi, ni sans heure sûre.
 - **Quand le serveur redémarre** : « Mise à jour de la configuration », puis la page se recharge toute seule quand le serveur revient.
 
 Pour que la fenêtre reste ouverte pendant le redémarrage, le serveur et l'affichage doivent tourner
