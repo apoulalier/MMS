@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.23.0
+
+- **MMM-Carrousel** : les modules placés à un même endroit s'affichent à tour de rôle, au lieu d'être empilés (Config 2.21.0,
+  « Place sur le cadre »). Un module qui n'a rien à montrer passe son tour ; l'alerte météo reste toujours visible.
+
 ## 1.22.0
 
 - **Node.js et les parties système se mettent à jour à distance** (dossier `systeme/`) : services, Wi-Fi, droits de `mm`,
