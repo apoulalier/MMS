@@ -45,7 +45,7 @@ let config = {
 						"Hello, world!",
 						"Bonjour le monde !",
 						"console.log(\"Bonjour 👋\");",
-						"Votre miroir Symira est prêt",
+						"Votre cadre Symira est prêt",
 						"Première config : tout reste à écrire"
 					]
 				}

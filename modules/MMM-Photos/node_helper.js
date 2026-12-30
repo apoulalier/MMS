@@ -22,7 +22,7 @@ try {
 const AXIOS_TIMEOUT = 60000;
 const MAX_RETRY_COUNT = 1;
 // Message affiché sur le miroir quand Nextcloud est choisi mais que le miroir n'est pas encore relié à un compte
-const NEXTCLOUD_NOT_LINKED = "Photos Nextcloud : ce miroir n'est pas encore relié à un compte Nextcloud. "
+const NEXTCLOUD_NOT_LINKED = "Photos Nextcloud : ce cadre n'est pas encore relié à un compte Nextcloud. "
   + "L'administrateur doit lancer l'autorisation (node setup_oauth.js dans modules/MMM-Photos).";
 const MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024; // source "database" : taille maximale d'une photo téléchargée
 
@@ -684,7 +684,7 @@ _fromExifDate: function(exifStr) {
           await this.refreshAccessToken();
           await this.doSync(true);
         } catch (refreshErr) {
-          this.sendSocketNotification("AUTH_ERROR", "Photos Nextcloud : la connexion au compte Nextcloud a expiré. L'administrateur doit relier à nouveau le miroir (node setup_oauth.js dans modules/MMM-Photos).");
+          this.sendSocketNotification("AUTH_ERROR", "Photos Nextcloud : la connexion au compte Nextcloud a expiré. L'administrateur doit relier à nouveau le cadre (node setup_oauth.js dans modules/MMM-Photos).");
         }
       }
     }

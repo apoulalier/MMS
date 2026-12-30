@@ -16,17 +16,17 @@ describe("Écran de connexion au Wi-Fi (MMM-ConfigSplash)", () => {
 	});
 
 	const texte = (classe) => document.querySelector(classe).textContent;
-	const afficher = (etat) => module.showReseau({ phase: "point-acces", ssidAp: "Miroir-21", ...etat }, "");
+	const afficher = (etat) => module.showReseau({ phase: "point-acces", ssidAp: "Cadre-21", ...etat }, "");
 
 	it("écrit le mot de passe du Wi-Fi du miroir", () => {
 		afficher({ motDePasse: "k7mp-x3wd-9hqt" });
-		expect(texte(".mm-splash-lignes")).toContain("«\u00a0Miroir-21\u00a0» avec le mot de passe «\u00a0k7mp-x3wd-9hqt\u00a0».");
+		expect(texte(".mm-splash-lignes")).toContain("«\u00a0Cadre-21\u00a0» avec le mot de passe «\u00a0k7mp-x3wd-9hqt\u00a0».");
 		expect(texte(".mm-splash-alerte")).toBe("");
 	});
 
 	it("garde l'ancien texte quand le Wi-Fi du miroir n'a pas de mot de passe (MM avant 1.8.0)", () => {
 		afficher({});
-		expect(texte(".mm-splash-lignes")).toContain("rejoignez le Wi-Fi «\u00a0Miroir-21\u00a0».");
+		expect(texte(".mm-splash-lignes")).toContain("rejoignez le Wi-Fi «\u00a0Cadre-21\u00a0».");
 		expect(texte(".mm-splash-lignes")).not.toContain("mot de passe");
 	});
 
