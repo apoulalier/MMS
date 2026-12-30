@@ -1,0 +1,12 @@
+# Parties système du cadre (Node.js, services, droits, correctifs) : voir miroir-systeme.sh.
+# Journal : journalctl -u miroir-systeme
+[Unit]
+Description=Mise à jour des parties système du cadre
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/miroir/miroir-systeme.sh
+TimeoutStartSec=3600
+Nice=10

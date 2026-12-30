@@ -16,3 +16,20 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: ./mm-check.sh
+  systeme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Erreurs des scripts
+        run: shellcheck -S error systeme/*.sh tests/systeme/*.sh
+      - name: systeme/VERSION augmenté si les parties système changent
+        run: |
+          publiee=$(git show origin/main:systeme/VERSION 2> /dev/null || echo 0)
+          if ! git diff --quiet origin/main HEAD -- systeme systemd && [ "$(cat systeme/VERSION)" -le "$publiee" ]; then
+            echo "::error::systeme/ ou systemd/ a changé : augmenter systeme/VERSION (publiée : $publiee)"; exit 1
+          fi
+      - name: Installation, échec, coupures
+        run: sudo MACHINE_JETABLE=1 bash tests/systeme/miroir-systeme.sh
