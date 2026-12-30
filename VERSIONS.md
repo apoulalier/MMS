@@ -2,10 +2,21 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.17.0
+## 1.21.0
 
-- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.14.0) ; classement des coupes par poules, date des
+- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.16.0) ; classement des coupes par poules, date des
   derniers matchs du XV de France.
+
+## 1.20.0
+
+- **Écran éteint la nuit** : l'écran se met en veille et se rallume aux heures choisies dans Config 2.15.0, même sans Internet
+  et sans redémarrer. Débrancher puis rebrancher le cadre le rallume tout de suite. Demande `wlopm` (MM 1.9.0) ; sur un
+  cadre déjà installé : `sudo apt install wlopm`. Sans lui, l'écran reste allumé.
+
+## 1.19.0
+
+- « Cadre » au lieu de « miroir » dans les textes affichés à l'écran : Wi-Fi, activation, configuration, mise à jour,
+  première configuration. Avec MM avant 1.11.0, le Wi-Fi proposé s'appelle encore « Miroir-… » : l'écran donne le bon nom.
 
 ## 1.16.4
 
