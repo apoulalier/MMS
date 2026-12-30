@@ -11,7 +11,7 @@
  *   au lieu de rester figée, puis se recharge d'elle-même quand le serveur revient.
  * - Étape 1 sur 3 (connexion au réseau) : tant que wifi-setup.sh (dépôt mm) cherche le réseau
  *   ou attend que le client choisisse son Wi-Fi, l'écran l'explique, avec le QR code du
- *   point d'accès « Miroir-<PI_ID> ». L'état vient de node_helper.js.
+ *   point d'accès « Cadre-<PI_ID> ». L'état vient de node_helper.js.
  * - Étape 2 sur 3 (activation) : tant que le miroir n'est rattaché à aucun compte, l'écran reste
  *   affiché avec le QR code de la page d'activation de la boutique. C'est l'écran qui dit au
  *   vendeur que la préparation est finie (le miroir peut être emballé).
@@ -36,9 +36,9 @@ Module.register("MMM-ConfigSplash", {
 	defaults: {
 		loadingText: "Démarrage en cours…",
 		updatingText: "Mise à jour de la configuration",
-		subText: "Votre miroir revient dans un instant",
-		softwareUpdatingText: "Mise à jour du miroir",
-		softwareSubText: "Votre miroir revient dans quelques minutes",
+		subText: "Votre cadre revient dans un instant",
+		softwareUpdatingText: "Mise à jour du cadre",
+		softwareSubText: "Votre cadre revient dans quelques minutes",
 		// Délai entre le retour du serveur et le rechargement de la page. Les node_helpers sont branchés
 		// avant que le serveur ne traite la première connexion : une petite marge suffit.
 		reloadDelay: 300,
@@ -265,7 +265,7 @@ Module.register("MMM-ConfigSplash", {
 			if (!logo.dataset.logo) logo.dataset.logo = logo.getAttribute("src");
 			logo.src = this.file("symira-symbole.svg");
 		}
-		const ssidAp = etat.ssidAp || "Miroir";
+		const ssidAp = etat.ssidAp || "Cadre";
 		const portail = etat.portail || "http://10.42.0.1";
 		let titre = "";
 		let sous = "";
@@ -278,24 +278,24 @@ Module.register("MMM-ConfigSplash", {
 				sous = "Recherche d'un Wi-Fi déjà connu";
 				break;
 			case "point-acces":
-				titre = "Connectez votre miroir à votre Wi-Fi";
+				titre = "Connectez votre cadre à votre Wi-Fi";
 				// Mot de passe : point d'accès protégé (MM 1.8.0). Tiré au hasard, il n'est écrit qu'ici et dans le QR code.
 				lignes = [
 					`Scannez ce code avec votre téléphone, ou rejoignez le Wi-Fi «\u00a0${ssidAp}\u00a0»${etat.motDePasse ? ` avec le mot de passe «\u00a0${etat.motDePasse}\u00a0»` : ""}.`,
 					`Sur la page qui s'ouvre, choisissez votre Wi-Fi (sinon : ${portail}).`
 				];
 				if (etat.echec) alerte = `La connexion à «\u00a0${etat.echec}\u00a0» a échoué : vérifiez le mot de passe et réessayez.`;
-				else if (etat.perdu) alerte = `Le Wi-Fi «\u00a0${etat.perdu}\u00a0» ne répond plus. S'il revient, le miroir s'y reconnecte tout seul.`;
+				else if (etat.perdu) alerte = `Le Wi-Fi «\u00a0${etat.perdu}\u00a0» ne répond plus. S'il revient, le cadre s'y reconnecte tout seul.`;
 				break;
 			case "connexion":
 				titre = `Connexion à «\u00a0${etat.ssid || "votre Wi-Fi"}\u00a0» en cours…`;
 				break;
 			case "demarrage":
 				titre = etat.ssid ? `Connecté à «\u00a0${etat.ssid}\u00a0»` : "Connecté au réseau";
-				sous = "Votre miroir démarre…";
+				sous = "Votre cadre démarre…";
 				break;
 			default: // erreur
-				titre = "Le Wi-Fi du miroir ne démarre pas";
+				titre = "Le Wi-Fi du cadre ne démarre pas";
 				sous = "Branchez un câble réseau, ou contactez l'Atelier en indiquant l'étape ci-dessous";
 		}
 
@@ -308,7 +308,7 @@ Module.register("MMM-ConfigSplash", {
 			li.textContent = t;
 			return li;
 		}));
-		const numero = etat.piId ? ` · Miroir n° ${etat.piId}` : "";
+		const numero = etat.piId ? ` · Cadre n° ${etat.piId}` : "";
 		el.querySelector(".mm-splash-etape").textContent = `Étape 1 sur ${this.config.totalSteps} · Connexion au réseau${numero}`;
 		el.classList.remove("mm-splash-fontwait", "mm-splash-hidden");
 	},
@@ -327,12 +327,12 @@ Module.register("MMM-ConfigSplash", {
 		if (miroir.activationUrl) {
 			lignes = [
 				"Scannez ce code avec votre téléphone.",
-				"Saisissez l'adresse e-mail de votre commande, ou la vôtre si ce miroir vous a été offert : vous recevrez un code pour l'activer."
+				"Saisissez l'adresse e-mail de votre commande, ou la vôtre si ce cadre vous a été offert : vous recevrez un code pour l'activer."
 			];
 		} else {
-			lignes = ["Ce miroir n'est encore rattaché à aucun compte : contactez l'Atelier en indiquant l'identifiant ci-dessous."];
+			lignes = ["Ce cadre n'est encore rattaché à aucun compte : contactez l'Atelier en indiquant l'identifiant ci-dessous."];
 		}
-		el.querySelector(".mm-splash-title").textContent = "Activez votre miroir";
+		el.querySelector(".mm-splash-title").textContent = "Activez votre cadre";
 		el.querySelector(".mm-splash-sub").textContent = "";
 		if (qr) el.querySelector(".mm-splash-qr").src = `data:image/svg+xml;base64,${qr}`;
 		el.querySelector(".mm-splash-lignes").replaceChildren(...lignes.map((t) => {
@@ -355,7 +355,7 @@ Module.register("MMM-ConfigSplash", {
 			document.body.appendChild(bandeau);
 		}
 		const adresse = miroir && miroir.configUrl ? miroir.configUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "") : "";
-		bandeau.querySelector(".mm-etape3-titre").textContent = "Personnalisez votre miroir";
+		bandeau.querySelector(".mm-etape3-titre").textContent = "Personnalisez votre cadre";
 		bandeau.querySelector(".mm-etape3-sous").textContent = adresse
 			? `Scannez ce code, ou rendez-vous sur ${adresse}`
 			: "Rendez-vous sur votre espace de configuration";
