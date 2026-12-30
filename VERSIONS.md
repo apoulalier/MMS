@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.19.0
+
+- « Cadre » au lieu de « miroir » dans les textes affichés à l'écran : Wi-Fi, activation, configuration, mise à jour,
+  première configuration. Avec MM avant 1.11.0, le Wi-Fi proposé s'appelle encore « Miroir-… » : l'écran donne le bon nom.
+
 ## 1.16.4
 
 - Compte à rebours : un événement avec une heure affiche « C'est l'heure ! » pendant une heure, puis laisse la place au
