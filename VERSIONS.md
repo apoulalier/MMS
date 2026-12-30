@@ -2,6 +2,12 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.22.1
+
+- Météo : le nom de la ville dans le titre vient de la liste locale des photos, plus de BigDataCloud (son accès gratuit interdit
+  les positions enregistrées). La région n'est plus affichée : « Paris » au lieu de « Paris, FR-IDF ». Un lieu de moins de
+  1 000 habitants prend le nom de la ville la plus proche de la liste.
+
 ## 1.22.0
 
 - **Node.js et les parties système se mettent à jour à distance** (dossier `systeme/`) : services, Wi-Fi, droits de `mm`,

@@ -6,6 +6,7 @@ const express = require("express");
 const helmet = require("helmet");
 const socketio = require("socket.io");
 const Log = require("logger");
+const { placeOf } = require("../modules/MMM-Photos/lieux");
 const { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars } = require("#server_functions");
 
 const { ipAccessControl } = require(`${__dirname}/ip_access_control`);
@@ -107,6 +108,9 @@ function Server (config) {
 			app.get("/config", (req, res) => getConfig(req, res));
 
 			app.get("/startup", (req, res) => getStartup(req, res));
+
+			// City of the weather modules, looked up in the local list of the photos (no online service)
+			app.get("/lieu", (req, res) => res.json({ city: placeOf(parseFloat(req.query.lat), parseFloat(req.query.lon))?.city ?? null }));
 
 			app.get("/env", (req, res) => getEnvVars(req, res));
 
