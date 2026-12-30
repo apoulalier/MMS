@@ -6,7 +6,7 @@ const express = require("express");
 const helmet = require("helmet");
 const socketio = require("socket.io");
 const Log = require("logger");
-const { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars } = require("#server_functions");
+const { blockSecretFiles, cors, getConfig, getHtml, getVersion, getStartup, getEnvVars, getCity } = require("#server_functions");
 
 const { ipAccessControl } = require(`${__dirname}/ip_access_control`);
 
@@ -107,6 +107,8 @@ function Server (config) {
 			app.get("/config", (req, res) => getConfig(req, res));
 
 			app.get("/startup", (req, res) => getStartup(req, res));
+
+			app.get("/lieu", async (req, res) => await getCity(req, res));
 
 			app.get("/env", (req, res) => getEnvVars(req, res));
 
