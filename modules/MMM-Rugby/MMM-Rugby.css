@@ -73,6 +73,10 @@
   height: 1.45em;
 }
 
+.rugby-head {
+  margin-top: 0.4em;
+}
+
 .rugby-number {
   text-align: right;
   font-variant-numeric: tabular-nums;
