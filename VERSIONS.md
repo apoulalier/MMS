@@ -2,11 +2,16 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.22.1
+## 1.23.1
 
 - Météo : le nom de la ville dans le titre ne vient plus de BigDataCloud (son accès gratuit interdit les positions
   enregistrées). En France, c'est la commune exacte, d'après ses limites officielles (geo.api.gouv.fr) ; ailleurs, la ville la
   plus proche dans la liste locale des photos. La région n'est plus affichée : « Paris » au lieu de « Paris, FR-IDF ».
+
+## 1.23.0
+
+- **MMM-Carrousel** : les modules placés à un même endroit s'affichent à tour de rôle, au lieu d'être empilés (Config 2.21.0,
+  « Place sur le cadre »). Un module qui n'a rien à montrer passe son tour ; l'alerte météo reste toujours visible.
 
 ## 1.22.0
 

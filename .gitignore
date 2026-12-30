@@ -68,6 +68,7 @@ Temporary Items
 !/modules/MMM-Vigilance
 !/modules/MMM-Rugby
 !/modules/MMM-CompteARebours
+!/modules/MMM-Carrousel
 # Runtime files written by the modules (tokens, photo cache).
 /modules/*/cache/
 /modules/*/tokens.json
