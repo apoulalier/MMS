@@ -1,6 +1,6 @@
 /*
  * Ville et pays d'une photo d'après ses coordonnées GPS, sans aucun appel réseau : les coordonnées d'une photo de famille
- * ne quittent pas le miroir. Sert aussi au nom de la ville des blocs météo (route /lieu de js/server.js).
+ * ne quittent pas le miroir. Sert aussi au nom de la ville des blocs météo (getCity, js/server_functions.js).
  *
  * villes.tsv.gz : 130 000 villes de plus de 1 000 habitants (GeoNames, licence CC BY 4.0, https://www.geonames.org ;
  * tirées du paquet npm all-the-cities 3.1.0, sans les quartiers). Une ligne « #FR » par pays, puis « nom, latitude,

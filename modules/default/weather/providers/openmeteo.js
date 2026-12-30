@@ -344,7 +344,7 @@ WeatherProvider.register("openmeteo", {
 		return data;
 	},
 
-	// City name from latitude and longitude, given by the mirror itself (/lieu, local list): no online service.
+	// City name from latitude and longitude, given by the mirror's own server (/lieu, see getCity).
 	// One request per place, shared by every weather module of the mirror (current, hourly, forecast often use the same
 	// lat/lon): several identical requests at start-up could leave some headers without the city name. The header is
 	// redrawn as soon as the name arrives (it may come after the weather), and a failed lookup is retried on the next

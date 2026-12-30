@@ -4,9 +4,9 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.22.1
 
-- Météo : le nom de la ville dans le titre vient de la liste locale des photos, plus de BigDataCloud (son accès gratuit interdit
-  les positions enregistrées). La région n'est plus affichée : « Paris » au lieu de « Paris, FR-IDF ». Un lieu de moins de
-  1 000 habitants prend le nom de la ville la plus proche de la liste.
+- Météo : le nom de la ville dans le titre ne vient plus de BigDataCloud (son accès gratuit interdit les positions
+  enregistrées). En France, c'est la commune exacte, d'après ses limites officielles (geo.api.gouv.fr) ; ailleurs, la ville la
+  plus proche dans la liste locale des photos. La région n'est plus affichée : « Paris » au lieu de « Paris, FR-IDF ».
 
 ## 1.22.0
 

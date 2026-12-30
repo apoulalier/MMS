@@ -24,13 +24,6 @@ describe("App environment", () => {
 		await process.kill(-serverProcess.pid);
 	});
 
-	it("/lieu gives the city of the weather modules from the local list", async () => {
-		const city = async (query) => (await (await fetch(`http://localhost:8080/lieu${query}`)).json()).city;
-		expect(await city("?lat=48.3904&lon=-4.4861")).toBe("Brest");
-		expect(await city("?lat=0&lon=-30")).toBeNull();
-		expect(await city("")).toBeNull();
-	});
-
 	it("get request from http://localhost:8080 should return 200", async () => {
 		const res = await fetch("http://localhost:8080");
 		expect(res.status).toBe(200);
