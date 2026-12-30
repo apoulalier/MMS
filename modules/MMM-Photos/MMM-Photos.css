@@ -108,3 +108,9 @@ body {
   line-height:120%;
   color:#FFF;
 }
+
+#GPHOTO_INFO .flag {
+  height: 0.85em;
+  border-radius: 2px;
+  vertical-align: -0.05em;
+}

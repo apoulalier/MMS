@@ -4,7 +4,8 @@
  *
  * villes.tsv.gz : 130 000 villes de plus de 1 000 habitants (GeoNames, licence CC BY 4.0, https://www.geonames.org ;
  * tirées du paquet npm all-the-cities 3.1.0, sans les quartiers). Une ligne « #FR » par pays, puis « nom, latitude,
- * longitude » séparés par des tabulations.
+ * longitude » séparés par des tabulations. Hors de France, 1 400 villes ont leur nom français (Londres, Séville) : noms
+ * GeoNames tirés du paquet npm i18n-cities 1.4.0.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -16,6 +17,7 @@ const KEEP_MS = 60 * 1000; // la liste ne reste en mémoire que pendant une sync
 
 let list = null;
 let timer = null;
+const known = new Map(); // lieux déjà cherchés : la liste n'est pas relue à chaque synchronisation
 
 function loadList () {
   clearTimeout(timer);
@@ -40,9 +42,18 @@ function loadList () {
   return list;
 }
 
-/** « Ville | Pays » de la ville la plus proche, ou null (trop loin de toute ville, coordonnées invalides). */
+/**
+ * Ville la plus proche : { name: « Londres | Royaume-Uni », flag: « gb » }, ou null (trop loin de toute ville, coordonnées
+ * invalides).
+ */
 function placeOf (latitude, longitude) {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  const key = `${latitude},${longitude}`;
+  if (!known.has(key)) known.set(key, search(latitude, longitude));
+  return known.get(key);
+}
+
+function search (latitude, longitude) {
   const { names, countries, coords } = loadList();
   // Distance à plat autour du point : suffisant à cette échelle. Un degré de latitude = 111 km.
   const shrink = Math.cos((latitude * Math.PI) / 180);
@@ -60,7 +71,8 @@ function placeOf (latitude, longitude) {
     }
   }
   if (best < 0) return null;
-  return `${names[best]} | ${new Intl.DisplayNames(["fr"], { type: "region" }).of(countries[best])}`;
+  const country = new Intl.DisplayNames(["fr"], { type: "region" }).of(countries[best]);
+  return { name: `${names[best]} | ${country}`, flag: countries[best].toLowerCase() };
 }
 
 module.exports = { placeOf };

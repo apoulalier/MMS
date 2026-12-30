@@ -4,8 +4,19 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.17.0
 
-- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.11.0) ; classement des coupes par poules, date des
+- **MMM-Rugby** : Champions Cup, Challenge Cup et XV de France (Config 2.14.0) ; classement des coupes par poules, date des
   derniers matchs du XV de France.
+
+## 1.16.4
+
+- Compte à rebours : un événement avec une heure affiche « C'est l'heure ! » pendant une heure, puis laisse la place au
+  suivant ; sans heure, « C'est aujourd'hui ! » reste toute la journée. À gauche et à droite, ce message tient sur une ligne.
+
+## 1.16.3
+
+- Rappels et vigilance météo : le premier du mois s'écrit « 1er janvier » au lieu de « 1 janvier ».
+- Photos : les grandes villes étrangères sont écrites en français (Londres, Séville) et le drapeau du pays remplace l'icône
+  de carte. Les photos déjà sur le miroir changent aussi. Tout reste cherché sur le miroir, sans Internet.
 
 ## 1.16.2
 
