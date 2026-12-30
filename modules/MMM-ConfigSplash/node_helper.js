@@ -10,7 +10,8 @@
  * - VERSION, à la racine du dépôt : version de MMS, affichée en petit sur l'écran de chargement (et en bas à
  *   droite, en permanence, quand le serveur Config n'est pas celui de production) ;
  * - connexion Internet : vérifiée toutes les 30 s (NetworkManager, sinon une résolution DNS), pour l'indicateur
- *   « Pas de connexion Internet ».
+ *   « Pas de connexion Internet » ;
+ * - écran éteint et rallumé aux heures choisies dans Config (ecran.js), page ouverte ou non.
  *
  * Sans ces fichiers (miroir sans wifi-setup.sh, ancien serveur...), rien ne change : l'écran se
  * comporte comme avant.
@@ -20,6 +21,7 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const dns = require("node:dns");
 const NodeHelper = require("node_helper");
+const { Ecran } = require("./ecran");
 
 module.exports = NodeHelper.create({
 	start () {
@@ -28,6 +30,17 @@ module.exports = NodeHelper.create({
 		this.qrCache = new Map(); // adresse -> SVG en base64 (null pendant la création)
 		this.internet = true; // supposée présente tant qu'aucune vérification n'a échoué
 		this.echecsInternet = 0;
+		this.ecran = new Ecran();
+		this.timerEcran = setInterval(() => this.verifierEcran(), 30000);
+	},
+
+	stop () {
+		clearInterval(this.timerEcran);
+	},
+
+	verifierEcran () {
+		const miroir = this.lireJson(this.miroirFile || path.resolve(this.path, "../../config/miroir-etat.json"));
+		return this.ecran.verifier(miroir, this.lireJson(this.etatFile || "/run/miroir-wifi/etat.json"));
 	},
 
 	// Connexion Internet : NetworkManager (« full » = Internet joignable) ; sans nmcli, une résolution DNS.
