@@ -79,16 +79,18 @@ telecharger() {
   avant="$(dpkg-query -W -f '${Version}' nodejs)"
   mkdir -p "$PAQUETS_DIR/avant" "$PAQUETS_DIR/nouveau"
   # Clé reprise à chaque fois : NodeSource l'a déjà changée (janvier 2026).
-  curl -fsSL --max-time 60 "$NODESOURCE"/gpgkey/nodesource.gpg.key | gpg --batch --yes --dearmor -o "$PAQUETS_DIR/nodesource.gpg"
+  curl -fsSL --max-time 60 "$NODESOURCE"/gpgkey/nodesource-repo.gpg.key | gpg --batch --yes --dearmor -o "$PAQUETS_DIR/nodesource.gpg"
   chmod 644 "$PAQUETS_DIR/nodesource.gpg"
   local cote majeur voulu
   for cote in avant nouveau; do
-    if [ "$cote" = avant ]; then majeur="${avant%%.*}" voulu="nodejs=$avant"; else majeur="$NODE" voulu=nodejs; fi
+    if [ "$cote" = avant ]; then majeur="${avant%%.*}" voulu="$avant"; else majeur="$NODE" voulu=""; fi
     rm -rf "$t"; mkdir -p "$t/lists/partial" "$t/vide"
     source_node "$majeur" "$PAQUETS_DIR/nodesource.gpg" > "$t/node.sources"
     options=(-o Dir::Etc::sourcelist="$t/node.sources" -o Dir::Etc::sourceparts="$t/vide" -o Dir::Etc::preferencesparts="$t/vide" -o Dir::State::lists="$t/lists")
     apt-get -q "${options[@]}" -o APT::Update::Error-Mode=any update
-    (cd "$PAQUETS_DIR/$cote" && apt-get -q "${options[@]}" -o APT::Sandbox::User=root download "$voulu")
+    # La plus récente de ce dépôt : sans numéro, apt garderait la version installée quand on revient à un Node.js plus ancien.
+    [ -n "$voulu" ] || voulu="$(apt-cache "${options[@]}" madison nodejs | awk -F ' *[|] *' '{print $2}' | sort -V | tail -n 1)"
+    (cd "$PAQUETS_DIR/$cote" && apt-get -q "${options[@]}" -o APT::Sandbox::User=root download "nodejs=$voulu")
   done
   [ "$(dpkg-deb -f "$PAQUETS_DIR"/nouveau/nodejs_*.deb Version | cut -d. -f1)" = "$NODE" ]
   # Dépendances du nouveau paquet, tant qu'Internet est là.

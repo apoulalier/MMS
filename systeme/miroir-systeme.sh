@@ -53,6 +53,7 @@ if [ -n "$NODE_VOULU" ] && { [ "$FORCER" = 0 ] || ! [[ "$NODE_VOULU" =~ ^[0-9]{2
   echo "--node attend un numéro (26) et s'utilise avec --version" >&2; exit 2
 fi
 
+cd /    # lancé à la main depuis un dossier que mm ne peut pas lire, git et node échoueraient
 install -d -m 755 "$BASE"
 exec 8> "$BASE/verrou"
 flock -n 8 || { echo "Déjà en cours"; exit 0; }

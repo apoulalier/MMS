@@ -6,10 +6,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "${MACHINE_JETABLE:-}" = 1 ] && [ "$(id -u)" = 0 ] || { echo "À lancer en root avec MACHINE_JETABLE=1."; exit 1; }
 
-T="$(mktemp -d)"; chmod 755 "$T"
+export SCRIPT="$PWD/systeme/miroir-systeme.sh"
+T="$(mktemp -d)"; chmod 755 "$T"; cd "$T"
 FAUX=(systemctl dpkg dpkg-query)
 for f in "${FAUX[@]}"; do [ ! -e "/usr/local/sbin/$f" ] || { echo "/usr/local/sbin/$f existe déjà"; exit 1; }; done
-nettoyer() { for f in "${FAUX[@]}"; do rm -f "/usr/local/sbin/$f"; done; rm -rf "$T"; }
+nettoyer() { cd /; for f in "${FAUX[@]}"; do rm -f "/usr/local/sbin/$f"; done; rm -rf "$T"; }
 trap nettoyer EXIT
 id mm > /dev/null 2>&1 || useradd -m mm
 
@@ -51,7 +52,7 @@ publier() { echo "$2" > "$T/depot/systeme/VERSION"; echo "$1" > "$T/depot/VERSIO
 cadre_sur() { runuser -u mm -- git -C "$MM_DIR" fetch -q --tags origin && runuser -u mm -- git -C "$MM_DIR" checkout -q "$1"; }
 passage() {
   echo "${MODE:-normal}" > "$T/mode"
-  bash -c 'echo $$ > "$ESSAI/pid"; exec bash systeme/miroir-systeme.sh "$@"' _ "$@" > "$T/sortie" 2>&1 || true
+  bash -c 'echo $$ > "$ESSAI/pid"; exec bash "$SCRIPT" "$@"' _ "$@" > "$T/sortie" 2>&1 || true
   sleep 0.2
 }
 statut() { jq -r "${1:-.status}" "$BASE/etat.json" 2> /dev/null || echo aucun; }
