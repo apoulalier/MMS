@@ -7,6 +7,11 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 - **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config
   2.23.0). Sans choix, tous tournent, comme avant.
 
+## 1.23.2
+
+- Météo : si la commune n'est pas trouvée au démarrage (réseau lent ou pas encore là), le cadre la redemande après 10 secondes,
+  puis de moins en moins souvent, au lieu d'attendre 10 minutes. Le titre se complète dès la réponse, sans redémarrer.
+
 ## 1.23.1
 
 - Météo : le nom de la ville dans le titre ne vient plus de BigDataCloud (son accès gratuit interdit les positions
