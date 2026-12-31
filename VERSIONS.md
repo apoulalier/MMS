@@ -2,7 +2,7 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.29.0
+## 2.0.0
 
 - **Agenda** : l'heure exacte reste affichée jusqu'au début du rendez-vous (« Aujourd'hui à 18:41 »), au lieu de « Dans une heure ».
 - Agenda : un agenda en panne ne cache plus les autres, et ses rendez-vous déjà reçus restent. Après une coupure Internet, il est
