@@ -1,6 +1,6 @@
 /*
  * Ville et pays d'une photo d'après ses coordonnées GPS, sans aucun appel réseau : les coordonnées d'une photo de famille
- * ne quittent pas le miroir.
+ * ne quittent pas le miroir. Sert aussi au nom de la ville des blocs météo (getCity, js/server_functions.js).
  *
  * villes.tsv.gz : 130 000 villes de plus de 1 000 habitants (GeoNames, licence CC BY 4.0, https://www.geonames.org ;
  * tirées du paquet npm all-the-cities 3.1.0, sans les quartiers). Une ligne « #FR » par pays, puis « nom, latitude,
@@ -43,8 +43,8 @@ function loadList () {
 }
 
 /**
- * Ville la plus proche : { name: « Londres | Royaume-Uni », flag: « gb » }, ou null (trop loin de toute ville, coordonnées
- * invalides).
+ * Ville la plus proche : { name: « Londres | Royaume-Uni », city: « Londres », flag: « gb » }, ou null (trop loin de
+ * toute ville, coordonnées invalides).
  */
 function placeOf (latitude, longitude) {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
@@ -72,7 +72,7 @@ function search (latitude, longitude) {
   }
   if (best < 0) return null;
   const country = new Intl.DisplayNames(["fr"], { type: "region" }).of(countries[best]);
-  return { name: `${names[best]} | ${country}`, flag: countries[best].toLowerCase() };
+  return { name: `${names[best]} | ${country}`, city: names[best], flag: countries[best].toLowerCase() };
 }
 
 module.exports = { placeOf };

@@ -21,7 +21,7 @@ Module.register("newsfeed", {
 		wrapDescription: true,
 		truncDescription: true,
 		lengthDescription: 400,
-		descriptionLines: 0, // 0 = whole text at once; otherwise lines per page, long descriptions being split into pages
+		descriptionLines: 0, // 0 = whole text at once; otherwise the most lines shown at once, longer descriptions being split into pages
 		hideLoading: false,
 		reloadInterval: 5 * 60 * 1000, // every 5 minutes
 		updateInterval: 10 * 1000,
@@ -114,6 +114,41 @@ Module.register("newsfeed", {
 		return "newsfeed.njk";
 	},
 
+	// Override to put the source on the last line of the text when there is room
+	async getDom () {
+		const dom = await this._super();
+		this.placeFooter(dom);
+		return dom;
+	},
+
+	/**
+	 * Puts the source and the age on the last line of the text if they do not touch it, measured on an invisible copy.
+	 * @param {HTMLElement} dom The content about to be shown.
+	 */
+	placeFooter (dom) {
+		const content = document.querySelector(`#${this.identifier} .module-content`);
+		if (!content || !dom.querySelector(".newsfeed-footer")) return;
+
+		const probe = dom.cloneNode(true);
+		probe.style.visibility = "hidden";
+		content.appendChild(probe);
+		const footer = probe.querySelector(".newsfeed-footer");
+		const text = footer.previousElementSibling;
+		const rectsOf = (element) => {
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			return [...range.getClientRects()].filter((rect) => rect.width > 1);
+		};
+		const footerRects = rectsOf(footer);
+		const left = Math.min(...footerRects.map((rect) => rect.left)) - 20;
+		const top = text.getBoundingClientRect().bottom - footer.offsetHeight;
+		const free = rectsOf(text).every((rect) => rect.right <= left || rect.bottom <= top);
+		// One line of source only: more would climb over the text
+		const oneLine = footerRects.every((rect) => rect.bottom > footerRects[0].top && rect.top < footerRects[0].bottom);
+		probe.remove();
+		if (free && oneLine) dom.querySelector(".newsfeed-footer").parentElement.classList.add("newsfeed-same-line");
+	},
+
 	//Override template data and return whats used for the current template
 	getTemplateData () {
 		if (this.activeItem >= this.newsItems.length) {
@@ -177,8 +212,8 @@ Module.register("newsfeed", {
 		const item = this.newsItems[this.activeItem];
 		if (!this.isPaging() || !item) return null;
 		if (this.paged?.hash !== item.hash) {
-			const pages = this.measurePages(item.paragraphs);
-			this.paged = { hash: item.hash, pages, durations: newsfeedPages.pageDurations(pages, this.config.updateInterval), index: 0 };
+			const { pages, height } = this.measurePages(item.paragraphs);
+			this.paged = { hash: item.hash, pages, height, durations: newsfeedPages.pageDurations(pages, this.config.updateInterval), index: 0 };
 		}
 		return this.paged;
 	},
@@ -186,11 +221,11 @@ Module.register("newsfeed", {
 	/**
 	 * Splits paragraphs into pages, using an invisible copy of the description placed in the module.
 	 * @param {object[]} paragraphs The paragraphs of the item.
-	 * @returns {object[][]} The pages.
+	 * @returns {{pages: object[][], height: number}} The pages, and the height of the tallest one: the title stays in place.
 	 */
 	measurePages (paragraphs) {
 		const content = document.querySelector(`#${this.identifier} .module-content`);
-		if (!content) return [paragraphs];
+		if (!content) return { pages: [paragraphs], height: 0 };
 
 		const probe = document.createElement("div");
 		probe.className = "newsfeed-desc small light";
@@ -209,8 +244,12 @@ Module.register("newsfeed", {
 			return probe.offsetHeight <= maxHeight;
 		};
 		const pages = newsfeedPages.toPages(paragraphs, fits);
+		const height = Math.max(...pages.map((page) => {
+			fits(page);
+			return probe.offsetHeight;
+		}));
 		probe.remove();
-		return pages;
+		return { pages, height };
 	},
 
 	getActiveItemURL () {
@@ -407,6 +446,9 @@ Module.register("newsfeed", {
 		// #2638 Clear timer if it already exists
 		if (this.timer) clearInterval(this.timer);
 
+		// MMM-Carrousel decides when to go on, see carouselStep()
+		if (this.inCarousel) return;
+
 		if (this.isPaging()) {
 			this.scheduleNextPage();
 			return;
@@ -469,6 +511,34 @@ Module.register("newsfeed", {
 			}
 			this.scheduleNextPage();
 		}, paged ? paged.durations[paged.index] : this.config.updateInterval);
+	},
+
+	/**
+	 * Called by MMM-Carrousel, which shows this module in turn with others: shows the next page, or the next item. Nothing
+	 * goes by while the module is hidden, and no item is cut.
+	 * @param {boolean} first True when the module comes back to the screen.
+	 * @returns {{ms: number, more: boolean}|null} Duration of what is shown, and whether the item has more pages.
+	 */
+	carouselStep (first) {
+		clearInterval(this.timer);
+		const before = this.newsItems.findIndex((item) => item.hash === this.activeItemHash);
+		const same = this.newsItems[before]?.hash;
+		// Nothing shown yet, or the item is gone: the one now at its place comes next.
+		if (same && !first && this.isPaging() && this.paged?.hash === same && this.paged.index < this.paged.pages.length - 1) {
+			this.activeItem = before;
+			this.paged.index++;
+		} else {
+			if (same) this.activeItem = before + 1;
+			if (this.activeItem >= this.newsItems.length) this.activeItem = 0;
+			if (this.paged) this.paged.index = 0;
+		}
+		const item = this.newsItems[this.activeItem];
+		const paged = this.getPaged();
+		// Nothing to animate when the only item has a single page.
+		if (first || item?.hash !== same || paged?.pages.length > 1) this.updateDom(first ? 0 : this.config.animationSpeed);
+		if (!item || this.error) return null;
+		if (!paged) return { ms: this.config.updateInterval, more: false };
+		return { ms: paged.durations[paged.index], more: paged.index < paged.pages.length - 1 };
 	},
 
 	resetDescrOrFullArticleAndTimer () {

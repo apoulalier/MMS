@@ -1,5 +1,5 @@
 /*
- * Découpe une actualité en pages qui tiennent dans la hauteur prévue (option descriptionLines), et calcule leur durée.
+ * Découpe une actualité en pages qui tiennent dans la hauteur maximum (option descriptionLines), et calcule leur durée.
  * La place est mesurée par la fonction `fits`, fournie par le module : rien ici ne dépend de la page.
  */
 (function (root) {

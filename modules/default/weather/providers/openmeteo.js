@@ -5,8 +5,6 @@
  * see https://open-meteo.com/
  */
 
-// https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api
-const GEOCODE_BASE = "https://api.bigdatacloud.net/data/reverse-geocode-client";
 const OPEN_METEO_BASE = "https://api.open-meteo.com/v1";
 
 // City name lookups in progress or done, by request URL, shared by all weather modules
@@ -346,37 +344,28 @@ WeatherProvider.register("openmeteo", {
 		return data;
 	},
 
-	// Reverse geocoding from latitude and longitude provided.
-	// One request per place, shared by every weather module of the mirror (current, hourly, forecast often use the same
-	// lat/lon): several identical requests at start-up could leave some headers without the city name. The header is
-	// redrawn as soon as the name arrives (it may come after the weather), and a failed lookup is retried on the next
-	// weather update.
+	// City name from latitude and longitude, given by the mirror's own server (/lieu, see getCity).
+	// One lookup per place, shared by every weather module of the mirror (current, hourly, forecast often use the same
+	// lat/lon). It lasts until the server answers, and the header is redrawn when the name arrives (often after the weather).
 	fetchLocation () {
-		if (this.fetchedLocationName) return;
-		const url = `${GEOCODE_BASE}?latitude=${this.config.lat}&longitude=${this.config.lon}&localityLanguage=${this.config.lang}`;
-		const cache = OpenMeteoLocations;
-		if (!cache[url]) {
-			cache[url] = Promise.resolve()
-				.then(() => this.fetchData(url))
-				.then((data) => (data && data.city ? `${data.city}, ${data.principalSubdivisionCode}` : null))
-				.catch((request) => {
-					Log.error("[weatherprovider.openmeteo] Could not load data ... ", request);
-					return null;
-				});
-		}
-		const lookup = cache[url];
-		lookup.then((name) => {
-			if (!name) {
-				// No usable data: forget it so that the next weather update asks again
-				if (cache[url] === lookup) delete cache[url];
-				return;
-			}
-			if (name === this.fetchedLocationName) return;
+		if (this.locationLookup) return;
+		const url = `lieu?lat=${encodeURIComponent(this.config.lat)}&lon=${encodeURIComponent(this.config.lon)}`;
+		OpenMeteoLocations[url] ??= this.lookUpCity(url);
+		this.locationLookup = OpenMeteoLocations[url].then((name) => {
+			if (!name) return;
 			this.fetchedLocationName = name;
-			if (this.delegate && this.delegate.config && this.delegate.config.appendLocationNameToHeader && typeof this.delegate.updateDom === "function") {
-				this.delegate.updateDom(300);
-			}
+			if (this.delegate?.config?.appendLocationNameToHeader) this.delegate.updateDom(300);
 		});
+	},
+
+	// At start-up the network is often slow or not there yet: ask again after 10 s, 20 s, 40 s... (10 min at most), without
+	// waiting for the next weather update.
+	async lookUpCity (url) {
+		for (let delay = 10 * 1000; ; delay = Math.min(2 * delay, 10 * 60 * 1000)) {
+			const data = await this.fetchData(url);
+			if (data) return data.city; // null: no city around this place
+			await new Promise((resolve) => { setTimeout(resolve, delay); });
+		}
 	},
 
 	// Implement WeatherDay generator.

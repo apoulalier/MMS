@@ -66,7 +66,13 @@ if (typeof Module !== "undefined") {
       this.competitions = null;
       this.current = 0;
       this.sendSocketNotification("SET_CONFIG", this.config);
-      setInterval(() => this.next(), this.config.rotateInterval);
+      setInterval(() => { if (!this.inCarousel) this.next(); }, this.config.rotateInterval);
+    },
+
+    // Appelé par MMM-Carrousel : une vue entière de plus à chaque fois, rien ne défile pendant que le module est caché
+    carouselStep () {
+      this.next();
+      return this.competitions ? { ms: this.config.rotateInterval, more: false } : null;
     },
 
     socketNotificationReceived (notification, payload) {

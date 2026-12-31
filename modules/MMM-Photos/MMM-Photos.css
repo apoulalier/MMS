@@ -23,6 +23,11 @@ body {
   margin-right: auto;
 }
 
+/* Taille et place données par le module, selon les autres modules (place.js) */
+.mmm-ncp-wrapper.mmm-ncp-fitted {
+  transition: width 1s ease-in-out, height 1s ease-in-out, left 1s ease-in-out, top 1s ease-in-out;
+}
+
 /* Two image layers for smooth crossfade */
 .mmm-ncp-layer {
   position: absolute;

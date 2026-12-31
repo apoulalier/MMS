@@ -2,6 +2,50 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.28.0
+
+- **Photos** : elles s'adaptent à tous les endroits. En haut, en bas ou plus haut et plus bas au centre, la photo remplit la place
+  libre, comme « Au milieu ». Dans un coin ou un bandeau, elle garde sa taille et rétrécit si elle touche un autre module.
+
+## 1.27.0
+
+- **Photos « Au milieu »** : la photo prend la place libre entre les autres modules, au lieu de passer sous les actualités. Elle
+  change de taille avec la photo suivante, ou rétrécit en douceur si un module a besoin de place. Le fondu et le flou restent.
+- **Actualités** : le texte prend sa vraie hauteur ; le nombre de lignes choisi devient un maximum, au-delà il passe en pages.
+- Actualités : source et heure plus lisibles, sur la dernière ligne du texte quand il y a la place.
+
+## 1.26.0
+
+- Actualités : la source, l'heure et le numéro de page passent sous le texte, à droite. Le titre vient en premier.
+- Actualités placées en bas : un texte court descend au bord de l'écran, au lieu de laisser vides les lignes prévues pour un
+  texte plus long. Le titre ne remonte plus sur la photo.
+
+## 1.25.0
+
+- **MMM-Carrousel** : les actualités, les photos et le rugby ne défilent plus pendant qu'ils sont cachés. Chaque passage montre
+  l'élément suivant, jamais coupé : le module reste le temps du carrousel, ou le sien s'il est plus long.
+
+## 1.24.0
+
+- **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config
+  2.23.0). Sans choix, tous tournent, comme avant.
+
+## 1.23.2
+
+- Météo : si la commune n'est pas trouvée au démarrage (réseau lent ou pas encore là), le cadre la redemande après 10 secondes,
+  puis de moins en moins souvent, au lieu d'attendre 10 minutes. Le titre se complète dès la réponse, sans redémarrer.
+
+## 1.23.1
+
+- Météo : le nom de la ville dans le titre ne vient plus de BigDataCloud (son accès gratuit interdit les positions
+  enregistrées). En France, c'est la commune exacte, d'après ses limites officielles (geo.api.gouv.fr) ; ailleurs, la ville la
+  plus proche dans la liste locale des photos. La région n'est plus affichée : « Paris » au lieu de « Paris, FR-IDF ».
+
+## 1.23.0
+
+- **MMM-Carrousel** : les modules placés à un même endroit s'affichent à tour de rôle, au lieu d'être empilés (Config 2.21.0,
+  « Place sur le cadre »). Un module qui n'a rien à montrer passe son tour ; l'alerte météo reste toujours visible.
+
 ## 1.22.0
 
 - **Node.js et les parties système se mettent à jour à distance** (dossier `systeme/`) : services, Wi-Fi, droits de `mm`,
