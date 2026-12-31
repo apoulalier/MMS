@@ -21,7 +21,7 @@ Module.register("newsfeed", {
 		wrapDescription: true,
 		truncDescription: true,
 		lengthDescription: 400,
-		descriptionLines: 0, // 0 = whole text at once; otherwise lines per page, long descriptions being split into pages
+		descriptionLines: 0, // 0 = whole text at once; otherwise the most lines shown at once, longer descriptions being split into pages
 		hideLoading: false,
 		reloadInterval: 5 * 60 * 1000, // every 5 minutes
 		updateInterval: 10 * 1000,
@@ -114,6 +114,41 @@ Module.register("newsfeed", {
 		return "newsfeed.njk";
 	},
 
+	// Override to put the source on the last line of the text when there is room
+	async getDom () {
+		const dom = await this._super();
+		this.placeFooter(dom);
+		return dom;
+	},
+
+	/**
+	 * Puts the source and the age on the last line of the text if they do not touch it, measured on an invisible copy.
+	 * @param {HTMLElement} dom The content about to be shown.
+	 */
+	placeFooter (dom) {
+		const content = document.querySelector(`#${this.identifier} .module-content`);
+		if (!content || !dom.querySelector(".newsfeed-footer")) return;
+
+		const probe = dom.cloneNode(true);
+		probe.style.visibility = "hidden";
+		content.appendChild(probe);
+		const footer = probe.querySelector(".newsfeed-footer");
+		const text = footer.previousElementSibling;
+		const rectsOf = (element) => {
+			const range = document.createRange();
+			range.selectNodeContents(element);
+			return [...range.getClientRects()].filter((rect) => rect.width > 1);
+		};
+		const footerRects = rectsOf(footer);
+		const left = Math.min(...footerRects.map((rect) => rect.left)) - 20;
+		const top = text.getBoundingClientRect().bottom - footer.offsetHeight;
+		const free = rectsOf(text).every((rect) => rect.right <= left || rect.bottom <= top);
+		// One line of source only: more would climb over the text
+		const oneLine = footerRects.every((rect) => rect.bottom > footerRects[0].top && rect.top < footerRects[0].bottom);
+		probe.remove();
+		if (free && oneLine) dom.querySelector(".newsfeed-footer").parentElement.classList.add("newsfeed-same-line");
+	},
+
 	//Override template data and return whats used for the current template
 	getTemplateData () {
 		if (this.activeItem >= this.newsItems.length) {
@@ -177,8 +212,8 @@ Module.register("newsfeed", {
 		const item = this.newsItems[this.activeItem];
 		if (!this.isPaging() || !item) return null;
 		if (this.paged?.hash !== item.hash) {
-			const pages = this.measurePages(item.paragraphs);
-			this.paged = { hash: item.hash, pages, durations: newsfeedPages.pageDurations(pages, this.config.updateInterval), index: 0 };
+			const { pages, height } = this.measurePages(item.paragraphs);
+			this.paged = { hash: item.hash, pages, height, durations: newsfeedPages.pageDurations(pages, this.config.updateInterval), index: 0 };
 		}
 		return this.paged;
 	},
@@ -186,11 +221,11 @@ Module.register("newsfeed", {
 	/**
 	 * Splits paragraphs into pages, using an invisible copy of the description placed in the module.
 	 * @param {object[]} paragraphs The paragraphs of the item.
-	 * @returns {object[][]} The pages.
+	 * @returns {{pages: object[][], height: number}} The pages, and the height of the tallest one: the title stays in place.
 	 */
 	measurePages (paragraphs) {
 		const content = document.querySelector(`#${this.identifier} .module-content`);
-		if (!content) return [paragraphs];
+		if (!content) return { pages: [paragraphs], height: 0 };
 
 		const probe = document.createElement("div");
 		probe.className = "newsfeed-desc small light";
@@ -209,8 +244,12 @@ Module.register("newsfeed", {
 			return probe.offsetHeight <= maxHeight;
 		};
 		const pages = newsfeedPages.toPages(paragraphs, fits);
+		const height = Math.max(...pages.map((page) => {
+			fits(page);
+			return probe.offsetHeight;
+		}));
 		probe.remove();
-		return pages;
+		return { pages, height };
 	},
 
 	getActiveItemURL () {
