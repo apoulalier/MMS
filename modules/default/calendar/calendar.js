@@ -223,7 +223,7 @@ Module.register("calendar", {
 		} else if (notification === "CALENDAR_ERROR") {
 			this.failedCalendars.add(payload.url);
 			let error_message = this.translate(payload.error_type);
-			this.error = this.translate("MODULE_CONFIG_ERROR", { MODULE_NAME: this.name, ERROR: error_message });
+			this.error = this.translate("MODULE_CONFIG_ERROR", { MODULE_NAME: this.translate("MODULE_CALENDAR"), ERROR: error_message });
 			this.loaded = true;
 		}
 

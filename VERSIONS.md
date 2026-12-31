@@ -2,13 +2,21 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.28.4
+## 1.29.0
 
 - **Agenda** : l'heure exacte reste affichée jusqu'au début du rendez-vous (« Aujourd'hui à 18:41 »), au lieu de « Dans une heure ».
 - Agenda : un agenda en panne ne cache plus les autres, et ses rendez-vous déjà reçus restent. Après une coupure Internet, il est
   relu au bout de 1, 2, 5, 10, 20 puis 30 minutes au lieu d'une heure.
 - **Actualités** : une source en panne ne cache plus les autres, et ses articles déjà reçus restent.
 - **Météo** : « Commencer les prévisions à demain » ne vide plus le tableau quand il est redessiné.
+- Météo d'un autre lieu : elle suit l'heure de ce lieu. Vent en miles par heure juste. Un indice UV de 0 n'est plus affiché.
+- **Heure** : la ville choisie dans Config règle tout le cadre (agenda, rappels, extinction, mises à jour), système en version 2.
+- **Rappels** : l'après-midi, ceux du jour restent affichés au-dessus de ceux du lendemain.
+- **Photos** au hasard : une photo ne revient qu'une fois toutes les autres passées.
+- **Tâches** : les plus urgentes de la liste (100 premières tâches lues), au lieu des plus urgentes parmi les 10 premières.
+- **Lune** : la nouvelle lune et les autres phases ont le bon dessin ; lever et coucher restent justes quand elle passe minuit.
+- Heures du monde : les drapeaux viennent du cadre, ils s'affichent sans Internet.
+- « Pas de connexion Internet » s'affiche quand c'est la cause ; textes d'erreur corrigés.
 
 ## 1.28.3
 

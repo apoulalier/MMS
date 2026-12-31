@@ -33,8 +33,10 @@
         {% endif %}
         {% if config.showUVIndex %}
           <td class="align-right dimmed uv-index">
-            {{ f.uv_index }}
-            <span class="wi dimmed weathericon wi-hot"></span>
+            {% if f.uv_index != 0 %}
+              {{ f.uv_index }}
+              <span class="wi dimmed weathericon wi-hot"></span>
+            {% endif %}
           </td>
         {% endif %}
       </tr>

@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 
 export SCRIPT="$PWD/systeme/miroir-systeme.sh"
 T="$(mktemp -d)"; chmod 755 "$T"; cd "$T"
-FAUX=(systemctl dpkg dpkg-query)
+FAUX=(systemctl dpkg dpkg-query timedatectl)
 for f in "${FAUX[@]}"; do [ ! -e "/usr/local/sbin/$f" ] || { echo "/usr/local/sbin/$f existe déjà"; exit 1; }; done
 nettoyer() { cd /; for f in "${FAUX[@]}"; do rm -f "/usr/local/sbin/$f"; done; rm -rf "$T"; }
 trap nettoyer EXIT
@@ -27,6 +27,8 @@ printf '#!/bin/sh\nexit 0\n' > /usr/local/sbin/systemctl
 printf '#!/bin/sh\ncase "$2$3$4" in *Status*) printf "ii ";; esac\ntr -d "\\n" < %s/node\n' "$T" > /usr/local/sbin/dpkg-query
 # Retour à l'ancien Node.js : lu dans le nom du paquet gardé
 printf '#!/bin/bash\n[ "$1" = -i ] || exit 0\nf="${*: -1}"; f="${f##*nodejs_}"; echo "${f%%%%_*}" > %s/node\n' "$T" > /usr/local/sbin/dpkg
+printf '#!/bin/sh\nif [ "$1" = show ]; then cat %s/fuseau; else echo "$2" > %s/fuseau; fi\n' "$T" "$T" > /usr/local/sbin/timedatectl
+echo Europe/Paris > "$T/fuseau"
 chmod 755 "${FAUX[@]/#//usr/local/sbin/}"
 
 # Fausse installation : écrit la version dans $T/service. Le comportement vient de $T/mode.
@@ -101,5 +103,8 @@ runuser -u mm -- sh -c 'echo "touch $ESSAI/pirate" > "$0/systeme/installer.sh"; 
 MODE=installation-ratee passage; egal "$(statut)" rollback "installation ratée : retour"
 passage --version v1.4.0; egal "$(statut)/$(statut .version)" ok/5 "installée ensuite"
 [ ! -e "$T/pirate" ] && ok "fichiers du compte mm jamais exécutés" || ko "fichier du compte mm exécuté en root"
+fuseau() { runuser -u mm -- sh -c 'mkdir -p "$0/config"; echo "$1" > "$0/config/miroir-etat.json"' "$MM_DIR" "{\"fuseau\": \"$1\"}"; passage; cat "$T/fuseau"; }
+egal "$(fuseau Indian/Reunion)" Indian/Reunion "heure de la ville choisie dans Config"
+egal "$(fuseau ../../etc/passwd)/$(fuseau Mars/Olympus)" Indian/Reunion/Indian/Reunion "fuseau inconnu refusé"
 passage --version 'v1.0.0;id'; grep -q invalide "$T/sortie" && ok "nom de version douteux refusé" || ko "nom accepté"
 echo "✅ miroir-systeme.sh ($n contrôles)"

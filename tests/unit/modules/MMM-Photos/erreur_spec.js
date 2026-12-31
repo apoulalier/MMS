@@ -29,6 +29,16 @@ describe("MMM-Photos : retour des photos après une erreur", () => {
 		expect(layers()).toBe(2);
 		expect(photos.currentIndex).toBeGreaterThanOrEqual(0);
 		expect(photos.rotationTimer).not.toBeNull();
+
+		// Au hasard, sans répétition : chaque photo une fois par tour, une photo ajoutée comprise
+		photos.photos = ["a", "b", "c", "d"].map((url) => ({ url }));
+		photos.seenPhotos = new Set();
+		photos.currentIndex = -1;
+		const tour = (n) => Array.from({ length: n }, () => photos.photos[photos.currentIndex = photos.getNextIndex()].url);
+		expect(tour(4).sort()).toEqual(["a", "b", "c", "d"]);
+		const next = tour(2);
+		photos.photos = [...photos.photos, { url: "e" }];
+		expect([...next, ...tour(3)].sort()).toEqual(["a", "b", "c", "d", "e"]);
 		vi.useRealTimers();
 	});
 });

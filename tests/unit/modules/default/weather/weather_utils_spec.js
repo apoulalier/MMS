@@ -34,6 +34,10 @@ describe("Weather utils tests", () => {
 			expect(Math.round(WeatherUtils.convertWind(10, "knots"))).toBe(19);
 		});
 
+		it("should convert windspeed correctly from mps to mph", () => {
+			expect(Math.round(WeatherUtils.convertWind(10, "mph"))).toBe(22);
+		});
+
 		it("should convert windspeed correctly from mph to mps", () => {
 			expect(Math.round(WeatherUtils.convertWindToMetric(93.951324266285))).toBe(42);
 		});
