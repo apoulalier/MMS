@@ -2,6 +2,10 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.28.1
+
+- Écran de mise à jour (configuration ou logiciel) : le rond de chargement du démarrage remplace les trois points.
+
 ## 1.28.0
 
 - **Photos** : elles s'adaptent à tous les endroits. En haut, en bas ou plus haut et plus bas au centre, la photo remplit la place
