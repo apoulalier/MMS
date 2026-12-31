@@ -5,6 +5,8 @@ de `position` : il cache et montre les autres, dans leur ordre d'affichage.
 
 - Un module qui n'a rien à montrer (aucun rappel aujourd'hui, par exemple) passe son tour.
 - L'alerte météo, l'écran de configuration et le message du service restent toujours visibles.
+- Actualités, photos et rugby avancent à chaque passage, et pas pendant qu'ils sont cachés. Un élément n'est jamais coupé : le
+  module reste `seconds`, ou plus si une actualité, une photo ou un texte en plusieurs pages demande plus de temps.
 - S'il n'y a qu'un module à faire tourner à l'endroit choisi, rien ne change.
 
 | Option      | Rôle                                                                                   |

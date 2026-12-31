@@ -4,6 +4,10 @@
  * Affiche à tour de rôle les modules placés à un même endroit, au lieu de les empiler. Il n'a pas d'affichage à lui : il cache
  * et montre les autres avec un verrou à son nom (lockString), sans toucher à leurs mises à jour. Un module qui n'a rien à
  * montrer (aucun rappel aujourd'hui) ou qui se cache lui-même passe son tour.
+ *
+ * Un module qui fait défiler des éléments (actualités, photos) a une fonction carouselStep(first) : elle montre l'élément
+ * suivant et donne { ms, more }, sa durée et s'il a une suite (pages d'un texte). C'est alors le carrousel qui le fait avancer,
+ * et le module, qui voit inCarousel, n'a plus de minuterie : rien ne défile pendant qu'il est caché.
  */
 const Carrousel = {
   // Jamais cachés : une alerte météo ou un message du service doit rester visible
@@ -37,6 +41,27 @@ const Carrousel = {
     const from = modules.indexOf(current);
     const turn = modules.map((_, i) => modules[(from + 1 + i) % modules.length]);
     return turn.find(ready) || null;
+  },
+
+  /**
+   * Suite pour le module affiché. Un élément commencé n'est jamais coupé, même plus long que le temps du carrousel ; un
+   * autre ne commence que s'il tient dans le temps qui reste.
+   * @param {object} times
+   * @param {number} times.now maintenant, en ms
+   * @param {number} times.since début du passage
+   * @param {number} times.slot temps du carrousel
+   * @param {number} [times.stepSince] début de l'élément affiché
+   * @param {{ms: number, more: boolean}|null} [times.step] élément affiché, null si le module n'en a pas
+   * @returns {string} "stay", "step" (élément suivant) ou "leave"
+   */
+  action ({ now, since, slot, stepSince, step }) {
+    if (step) {
+      if (now - stepSince < step.ms) return "stay";
+      if (step.more) return "step";
+      // 1 s de marge : le carrousel regarde l'heure une fois par seconde
+      if (now + step.ms <= since + slot + 1000) return "step";
+    }
+    return now - since >= slot ? "leave" : "stay";
   }
 };
 
@@ -59,10 +84,15 @@ if (typeof Module !== "undefined") {
     notificationReceived (notification) {
       if (notification !== "DOM_OBJECTS_CREATED" || this.zones.length) return;
       this.zones = this.config.positions
-        .map((position) => ({ modules: Carrousel.at(MM.getModules(), position, this.config.fixed), current: null, since: 0, busy: false }))
+        .map((position) => ({ modules: Carrousel.at(MM.getModules(), position, this.config.fixed), current: null, since: 0, step: null, stepSince: 0, busy: false }))
         .filter((zone) => zone.modules.length > 1);
       if (!this.zones.length) return;
-      for (const zone of this.zones) for (const m of zone.modules) m.hide(0, () => {}, { lockString: this.identifier });
+      for (const zone of this.zones) {
+        for (const m of zone.modules) {
+          m.inCarousel = true;
+          m.hide(0, () => {}, { lockString: this.identifier });
+        }
+      }
       this.turn();
       setInterval(() => this.turn(), 1000);
     },
@@ -83,23 +113,35 @@ if (typeof Module !== "undefined") {
       return !m.hidden && Boolean(this.wrapper(m)?.classList.contains("hidden"));
     },
 
+    /** Montre l'élément suivant d'un module qui en a (first : le module arrive à l'écran). */
+    advance (zone, first) {
+      zone.stepSince = Date.now();
+      zone.step = zone.current?.carouselStep?.(first) || null;
+    },
+
     turn () {
       const now = Date.now();
+      const slot = Math.max(5, Number(this.config.seconds) || 15) * 1000;
       for (const zone of this.zones) {
         if (zone.busy || (zone.current && this.updating(zone.current))) continue;
-        const due = now - zone.since >= Math.max(5, Number(this.config.seconds) || 15) * 1000;
-        const next = Carrousel.next(zone.modules, zone.current, (m) => this.ready(m), due);
+        const action = Carrousel.action({ now, slot, ...zone });
+        const next = Carrousel.next(zone.modules, zone.current, (m) => this.ready(m), action === "leave");
         if (next === zone.current) {
-          if (due) zone.since = now;
+          // Seul à avoir quelque chose à montrer : il commence un nouveau passage sans disparaître
+          if (action === "leave") zone.since = now;
+          if (action !== "stay") this.advance(zone, false);
           continue;
         }
         const previous = zone.current;
         const show = () => {
           zone.busy = false;
-          if (next) next.show(FADE, () => {}, { lockString: this.identifier });
+          if (!next) return;
+          next.show(FADE, () => {}, { lockString: this.identifier });
+          this.advance(zone, true); // après show : le module a repris sa place, le texte peut être mesuré
         };
         zone.current = next;
         zone.since = now;
+        zone.step = null;
         if (previous) {
           zone.busy = true;
           previous.hide(FADE, show, { lockString: this.identifier });

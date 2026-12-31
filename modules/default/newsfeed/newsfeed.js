@@ -407,6 +407,9 @@ Module.register("newsfeed", {
 		// #2638 Clear timer if it already exists
 		if (this.timer) clearInterval(this.timer);
 
+		// MMM-Carrousel decides when to go on, see carouselStep()
+		if (this.inCarousel) return;
+
 		if (this.isPaging()) {
 			this.scheduleNextPage();
 			return;
@@ -469,6 +472,34 @@ Module.register("newsfeed", {
 			}
 			this.scheduleNextPage();
 		}, paged ? paged.durations[paged.index] : this.config.updateInterval);
+	},
+
+	/**
+	 * Called by MMM-Carrousel, which shows this module in turn with others: shows the next page, or the next item. Nothing
+	 * goes by while the module is hidden, and no item is cut.
+	 * @param {boolean} first True when the module comes back to the screen.
+	 * @returns {{ms: number, more: boolean}|null} Duration of what is shown, and whether the item has more pages.
+	 */
+	carouselStep (first) {
+		clearInterval(this.timer);
+		const before = this.newsItems.findIndex((item) => item.hash === this.activeItemHash);
+		const same = this.newsItems[before]?.hash;
+		// Nothing shown yet, or the item is gone: the one now at its place comes next.
+		if (same && !first && this.isPaging() && this.paged?.hash === same && this.paged.index < this.paged.pages.length - 1) {
+			this.activeItem = before;
+			this.paged.index++;
+		} else {
+			if (same) this.activeItem = before + 1;
+			if (this.activeItem >= this.newsItems.length) this.activeItem = 0;
+			if (this.paged) this.paged.index = 0;
+		}
+		const item = this.newsItems[this.activeItem];
+		const paged = this.getPaged();
+		// Nothing to animate when the only item has a single page.
+		if (first || item?.hash !== same || paged?.pages.length > 1) this.updateDom(first ? 0 : this.config.animationSpeed);
+		if (!item || this.error) return null;
+		if (!paged) return { ms: this.config.updateInterval, more: false };
+		return { ms: paged.durations[paged.index], more: paged.index < paged.pages.length - 1 };
 	},
 
 	resetDescrOrFullArticleAndTimer () {
