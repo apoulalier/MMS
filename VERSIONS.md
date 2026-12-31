@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.28.2
+
+- **Météo, prévisions** : la probabilité de pluie est la plus forte de la journée, au lieu de la part d'heures pluvieuses.
+- Météo : 8 jours s'affichent aussi quand les prévisions commencent à demain (il en manquait un).
+
 ## 1.28.1
 
 - Écran de mise à jour (configuration ou logiciel) : le rond de chargement du démarrage remplace les trois points.
