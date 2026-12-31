@@ -14,24 +14,24 @@ iframe.newsfeed-fullarticle {
   top: -90px;
 }
 
-/* Source, age and page number: under the text, on the right */
+/* Source, age and page number: under the text, on the right. On its last line when there is room, see placeFooter() */
 .newsfeed-footer {
   text-align: right;
+}
+
+.newsfeed-same-line {
+  position: relative;
+}
+
+.newsfeed-same-line .newsfeed-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
 }
 
 /* Preprod and dev: the version shown in the same corner (MMM-ConfigSplash) stays readable */
 body:has(#mm-version-coin) .region.bottom:is(.bar, .right) .newsfeed-footer {
   padding-right: 180px;
-}
-
-/* Same height for every item and page: the modules below do not move */
-.newsfeed-paged {
-  min-height: calc(var(--lines) * 1lh);
-}
-
-/* At the bottom of the screen there is nothing below: a short text goes down to the edge, away from the photo */
-.region.bottom .newsfeed-one-page {
-  min-height: 0;
 }
 
 .newsfeed-list {
