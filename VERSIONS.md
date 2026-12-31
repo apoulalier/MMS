@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.25.0
+
+- **MMM-Carrousel** : les actualités, les photos et le rugby ne défilent plus pendant qu'ils sont cachés. Chaque passage montre
+  l'élément suivant, jamais coupé : le module reste le temps du carrousel, ou le sien s'il est plus long.
+
 ## 1.24.0
 
 - **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config
