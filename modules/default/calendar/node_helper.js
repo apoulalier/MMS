@@ -66,6 +66,7 @@ module.exports = NodeHelper.create({
 				let error_type = NodeHelper.checkFetchError(error);
 				this.sendSocketNotification("CALENDAR_ERROR", {
 					id: identifier,
+					url: fetcher.url,
 					error_type
 				});
 			});

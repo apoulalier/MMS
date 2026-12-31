@@ -2,6 +2,14 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.28.4
+
+- **Agenda** : l'heure exacte reste affichée jusqu'au début du rendez-vous (« Aujourd'hui à 18:41 »), au lieu de « Dans une heure ».
+- Agenda : un agenda en panne ne cache plus les autres, et ses rendez-vous déjà reçus restent. Après une coupure Internet, il est
+  relu au bout de 1, 2, 5, 10, 20 puis 30 minutes au lieu d'une heure.
+- **Actualités** : une source en panne ne cache plus les autres, et ses articles déjà reçus restent.
+- **Météo** : « Commencer les prévisions à demain » ne vide plus le tableau quand il est redessiné.
+
 ## 1.28.3
 
 - Sécurité : `ws` passe en 8.23.4 (failles de blocage du serveur du cadre), `pm2` est retiré avec ses dépendances (faille de `js-yaml`).
