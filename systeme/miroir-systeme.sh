@@ -1,7 +1,8 @@
 #!/bin/bash
 # =============================================================================
 #  miroir-systeme.sh : met à jour les parties du cadre qui demandent les droits
-#  administrateur (Node.js, services, droits de mm, correctifs automatiques).
+#  administrateur (Node.js, services, droits de mm, correctifs automatiques,
+#  heure du cadre).
 #
 #  Lancé en root toutes les 10 minutes par miroir-systeme.timer. Presque
 #  toujours, il n'a rien à faire. Quand mm-update.sh a installé une version de
@@ -147,6 +148,22 @@ if { [ "$STATUT" = en_cours ] || [ "$STATUT" = retour ]; } && [ -d "$BASE/avant"
   export NODE_ATTENDU="$NODE_VOULU"
   if [ "$STATUT" = retour ] || [ "$ESSAIS" -gt 3 ]; then retour "Installation interrompue"; exit 1; fi
   appliquer; exit
+fi
+
+# --- Heure du cadre ------------------------------------------------------------------------
+# Ville choisie dans Config (champ fuseau de miroir-etat.json, écrit par getconfigmm.sh) : horloge du système, donc agenda,
+# rappels, écran éteint la nuit et mises à jour. Lu avec le compte mm ; seul un fuseau connu du système est accepté.
+FUSEAU="$(en_mm jq -r '.fuseau // empty' "$MM_DIR/config/miroir-etat.json" 2> /dev/null | head -c 64)"
+if [[ "$FUSEAU" =~ ^[A-Z][A-Za-z]+(/[A-Z][A-Za-z_]+){1,2}$ ]] && [ -f "/usr/share/zoneinfo/$FUSEAU" ] \
+  && [ "$(timedatectl show -p Timezone --value 2> /dev/null)" != "$FUSEAU" ] && prendre_verrou_mm; then
+  if timedatectl set-timezone "$FUSEAU"; then
+    log "Heure du cadre : $FUSEAU"
+    # Les programmes déjà lancés gardent l'ancien fuseau
+    for s in magicmirror-server magicmirror-display; do
+      if systemctl is-enabled --quiet "$s.service"; then systemctl restart "$s.service"; fi
+    done
+  fi
+  exec 9<&-
 fi
 
 # --- Quelle version ? -------------------------------------------------------------------

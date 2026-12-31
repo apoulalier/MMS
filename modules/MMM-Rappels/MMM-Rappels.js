@@ -2,7 +2,7 @@
  * Module : MMM-Rappels
  *
  * Rappelle ce qui revient régulièrement (poubelles, cantine, litière…) : la veille à partir de midi (« Rappels de demain »),
- * puis le jour même (« Rappels d'aujourd'hui »). Le reste du temps, rien ne s'affiche (ou la prochaine date, avec showNext).
+ * puis le jour même (« Rappels d'aujourd'hui »). L'après-midi, ceux du jour restent au-dessus de ceux du lendemain. Le reste du temps, rien ne s'affiche (ou la prochaine date, avec showNext).
  * Un jour férié est signalé (« jour férié, à vérifier »). Tout est calculé ici, sans réseau.
  *
  * items : [{ name: "Bac jaune", date: "2026-12-29" (une date connue), every: "1w" | "2w" | "4w" | "1m" | "1y", icon, color }]
@@ -74,7 +74,7 @@ const Rappels = {
   },
 
   /**
-   * Ce que le module affiche : { title, items, holiday } ou null.
+   * Ce que le module affiche : { title, items, holiday, then } ou null (then : les rappels de demain, sous ceux du jour).
    * @param {object} config réglages du module (items, showNext, holidays)
    * @param {string} date date du jour « 2026-12-28 »
    * @param {number} hour heure (0 à 23)
@@ -85,8 +85,10 @@ const Rappels = {
       const due = items.filter((item) => this.next(item, day) === day);
       return due.length ? { title, items: due, holiday: this.isHoliday(day, holidays) } : null;
     };
-    const reminder = (hour >= 12 && show("Rappels de demain", today + 1)) || show("Rappels d'aujourd'hui", today);
-    if (reminder || !showNext) return reminder || null;
+    const current = show("Rappels d'aujourd'hui", today);
+    const tomorrow = hour >= 12 ? show("Rappels de demain", today + 1) : null;
+    if (current && tomorrow) return { ...current, then: tomorrow };
+    if (current || tomorrow || !showNext) return current || tomorrow;
     const days = items.map((item) => this.next(item, today + 1)).filter((day) => day !== null);
     if (!days.length) return null;
     const next = Math.min(...days);
@@ -145,14 +147,21 @@ if (typeof Module !== "undefined") {
         return div;
       };
       wrapper.className = "rappels small";
-      for (const item of this.shown.items) {
-        const div = line("rappels-item bright medium", item.name);
-        const icon = document.createElement("span");
-        icon.className = `fas fa-${String(item.icon || "bell").replace(/[^a-z0-9-]/gi, "")}`;
-        icon.style.color = item.color || "";
-        div.prepend(icon);
+      const list = ({ items, holiday }) => {
+        for (const item of items) {
+          const div = line("rappels-item bright medium", item.name);
+          const icon = document.createElement("span");
+          icon.className = `fas fa-${String(item.icon || "bell").replace(/[^a-z0-9-]/gi, "")}`;
+          icon.style.color = item.color || "";
+          div.prepend(icon);
+        }
+        if (holiday) line("rappels-holiday", "jour férié, à vérifier");
+      };
+      list(this.shown);
+      if (this.shown.then) {
+        line("rappels-then", this.shown.then.title);
+        list(this.shown.then);
       }
-      if (this.shown.holiday) line("rappels-holiday", "jour férié, à vérifier");
       return wrapper;
     }
   });

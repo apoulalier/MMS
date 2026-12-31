@@ -7,6 +7,8 @@ const { getUserAgent } = require("#server_functions");
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const THIRTY_MINUTES = 30 * 60 * 1000;
 const MAX_SERVER_BACKOFF = 3;
+// Minutes before each new try after a network or server failure; then the usual interval.
+const RETRY_MINUTES = [1, 2, 5, 10, 20, 30];
 
 /**
  * CalendarFetcher - Fetches and parses iCal calendar data with MagicMirror-focused error handling
@@ -38,6 +40,7 @@ class CalendarFetcher {
 		this.events = [];
 		this.reloadTimer = null;
 		this.serverErrorCount = 0;
+		this.quickRetryCount = 0;
 		this.lastFetch = null;
 		this.fetchFailedCallback = () => {};
 		this.eventsReceivedCallback = () => {};
@@ -58,7 +61,7 @@ class CalendarFetcher {
 	 * @param {number} delay - Delay in milliseconds
 	 */
 	scheduleNextFetch (delay) {
-		const nextDelay = Math.max(delay || this.reloadInterval, this.reloadInterval);
+		const nextDelay = delay || this.reloadInterval;
 		if (process.env.mmTestMode === "true") {
 			return;
 		}
@@ -108,6 +111,15 @@ class CalendarFetcher {
 	}
 
 	/**
+	 * Gives the delay before a quick retry: after a power cut, the box may come back later than the mirror.
+	 * @returns {number|null} Milliseconds to wait, or null once the quick retries are used up
+	 */
+	getQuickRetryDelay () {
+		if (this.quickRetryCount >= RETRY_MINUTES.length) return null;
+		return Math.min(RETRY_MINUTES[this.quickRetryCount++] * 60 * 1000, this.reloadInterval);
+	}
+
+	/**
 	 * Determines the retry delay for a non-ok response
 	 * @param {Response} response - The fetch Response object
 	 * @returns {{delay: number, error: Error}} Error describing the issue and computed retry delay
@@ -125,9 +137,10 @@ class CalendarFetcher {
 			delay = parsed !== null ? Math.max(parsed, this.reloadInterval) : Math.max(this.reloadInterval * 2, FIFTEEN_MINUTES);
 			Log.warn(`${this.url} - Rate limited (429). Retrying in ${Math.round(delay / 60000)} minutes.`);
 		} else if (status >= 500) {
-			this.serverErrorCount = Math.min(this.serverErrorCount + 1, MAX_SERVER_BACKOFF);
-			delay = this.reloadInterval * Math.pow(2, this.serverErrorCount);
-			Log.error(`${this.url} - Server error (${status}). Retry #${this.serverErrorCount} in ${Math.round(delay / 60000)} minutes.`);
+			const quickDelay = this.getQuickRetryDelay();
+			if (quickDelay === null) this.serverErrorCount = Math.min(this.serverErrorCount + 1, MAX_SERVER_BACKOFF);
+			delay = quickDelay ?? this.reloadInterval * Math.pow(2, this.serverErrorCount);
+			Log.error(`${this.url} - Server error (${status}). Retry in ${Math.round(delay / 60000)} minutes.`);
 		} else if (status >= 400) {
 			delay = Math.max(this.reloadInterval * 2, FIFTEEN_MINUTES);
 			Log.error(`${this.url} - Client error (${status}). Retrying in ${Math.round(delay / 60000)} minutes.`);
@@ -156,6 +169,7 @@ class CalendarFetcher {
 				this.fetchFailedCallback(this, error);
 			} else {
 				this.serverErrorCount = 0;
+				this.quickRetryCount = 0;
 				const responseData = await response.text();
 				try {
 					const parsed = ical.parseICS(responseData);
@@ -175,6 +189,7 @@ class CalendarFetcher {
 			}
 		} catch (error) {
 			Log.error(`${this.url} - Fetch failed: ${error.message}`);
+			nextDelay = this.getQuickRetryDelay() ?? this.reloadInterval;
 			this.fetchFailedCallback(this, error);
 		}
 

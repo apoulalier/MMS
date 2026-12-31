@@ -258,7 +258,9 @@ WeatherProvider.register("openmeteo", {
 				break;
 			case "current":
 				params.current_weather = true;
-				params.end_date = params.start_date;
+				// Symira: the place may be on another date than the mirror (« autre lieu »), see generateWeatherDayFromCurrentWeather
+				params.start_date = moment(startDate).subtract(1, "day").format("YYYY-MM-DD");
+				params.end_date = moment(startDate).add(1, "day").format("YYYY-MM-DD");
 				break;
 			default:
 				// Failsafe
@@ -384,33 +386,36 @@ WeatherProvider.register("openmeteo", {
 		 *     ...
 		 *   ],
 		 *   daily: [
-		 * 	   {...<summary data for current day here> },
+		 * 	   {...<summary data for yesterday, current day and tomorrow here> },
 		 *   ]
 		 * }
 		 * ```
 		 * Some data should be returned from `hourly` array data when the index matches the current hour,
-		 * some data from the first and only one object received in `daily` array and some from the
+		 * some data from the object of the current day in `daily` array and some from the
 		 * `current_weather` object.
 		 */
-		const h = moment().hour();
+		// Hour and day of the place, whatever the time zone of the mirror
+		const latest = (rows) => rows.findLast((row) => row.time <= weather.current_weather.time) ?? rows[0];
+		const hour = latest(weather.hourly);
+		const day = latest(weather.daily);
 		const currentWeather = new WeatherObject();
 
 		currentWeather.date = weather.current_weather.time;
 		currentWeather.windSpeed = weather.current_weather.windspeed;
 		currentWeather.windFromDirection = weather.current_weather.winddirection;
-		currentWeather.sunrise = weather.daily[0].sunrise;
-		currentWeather.sunset = weather.daily[0].sunset;
+		currentWeather.sunrise = day.sunrise;
+		currentWeather.sunset = day.sunset;
 		currentWeather.temperature = parseFloat(weather.current_weather.temperature);
-		currentWeather.minTemperature = parseFloat(weather.daily[0].temperature_2m_min);
-		currentWeather.maxTemperature = parseFloat(weather.daily[0].temperature_2m_max);
+		currentWeather.minTemperature = parseFloat(day.temperature_2m_min);
+		currentWeather.maxTemperature = parseFloat(day.temperature_2m_max);
 		currentWeather.weatherType = this.convertWeatherType(weather.current_weather.weathercode, currentWeather.isDayTime());
-		currentWeather.humidity = parseFloat(weather.hourly[h].relativehumidity_2m);
-		currentWeather.feelsLikeTemp = parseFloat(weather.hourly[h].apparent_temperature);
-		currentWeather.rain = parseFloat(weather.hourly[h].rain);
-		currentWeather.snow = parseFloat(weather.hourly[h].snowfall * 10);
-		currentWeather.precipitationAmount = parseFloat(weather.hourly[h].precipitation);
-		currentWeather.precipitationProbability = parseFloat(weather.hourly[h].precipitation_probability);
-		currentWeather.uv_index = parseFloat(weather.hourly[h].uv_index);
+		currentWeather.humidity = parseFloat(hour.relativehumidity_2m);
+		currentWeather.feelsLikeTemp = parseFloat(hour.apparent_temperature);
+		currentWeather.rain = parseFloat(hour.rain);
+		currentWeather.snow = parseFloat(hour.snowfall * 10);
+		currentWeather.precipitationAmount = parseFloat(hour.precipitation);
+		currentWeather.precipitationProbability = parseFloat(hour.precipitation_probability);
+		currentWeather.uv_index = parseFloat(hour.uv_index);
 
 		return currentWeather;
 	},
