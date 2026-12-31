@@ -119,8 +119,8 @@ WeatherProvider.register("openmeteo", {
 		"showers_sum",
 		// Sum of daily snowfall
 		"snowfall_sum",
-		// The number of hours with rain
-		"precipitation_hours",
+		// Highest hourly probability of precipitation of the day
+		"precipitation_probability_max",
 		// The most severe weather condition on a given day
 		"weathercode",
 		// Sun rise and set times
@@ -245,7 +245,7 @@ WeatherProvider.register("openmeteo", {
 
 		const startDate = moment().startOf("day");
 		const endDate = moment(startDate)
-			.add(Math.max(0, Math.min(7, this.config.maxNumberOfDays)), "days")
+			.add(Math.max(0, Math.min(8, this.config.maxNumberOfDays)), "days")
 			.endOf("day");
 
 		params.start_date = startDate.format("YYYY-MM-DD");
@@ -434,7 +434,7 @@ WeatherProvider.register("openmeteo", {
 			currentWeather.rain = parseFloat(weather.rain_sum);
 			currentWeather.snow = parseFloat(weather.snowfall_sum * 10);
 			currentWeather.precipitationAmount = parseFloat(weather.precipitation_sum);
-			currentWeather.precipitationProbability = parseFloat(weather.precipitation_hours * 100 / 24);
+			currentWeather.precipitationProbability = parseFloat(weather.precipitation_probability_max);
 			currentWeather.uv_index = parseFloat(weather.uv_index_max);
 
 			days.push(currentWeather);
