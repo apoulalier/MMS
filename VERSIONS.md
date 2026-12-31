@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.28.0
+
+- **Photos** : elles s'adaptent à tous les endroits. En haut, en bas ou plus haut et plus bas au centre, la photo remplit la place
+  libre, comme « Au milieu ». Dans un coin ou un bandeau, elle garde sa taille et rétrécit si elle touche un autre module.
+
 ## 1.27.0
 
 - **Photos « Au milieu »** : la photo prend la place libre entre les autres modules, au lieu de passer sous les actualités. Elle
