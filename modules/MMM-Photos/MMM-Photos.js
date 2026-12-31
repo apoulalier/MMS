@@ -250,10 +250,24 @@ Module.register("MMM-Photos", {
 
   startRotation: function () {
     if (this.rotationTimer) clearInterval(this.rotationTimer);
+    if (this.inCarousel) return; // MMM-Carrousel fait avancer les photos, voir carouselStep
 
     var self = this;
     this.rotationTimer = setInterval(function () {
       self.showNextPhoto();
     }, this.config.updateInterval);
+  },
+
+  // Caché par MMM-Carrousel : la photo suivante se prépare, elle est en place au retour du module
+  suspend: function () {
+    if (this.inCarousel && this.currentIndex !== -1) this.showNextPhoto();
+  },
+
+  // Appelé par MMM-Carrousel : photo suivante (au retour du module, elle est déjà là) et durée d'une photo
+  carouselStep: function (first) {
+    if (this.rotationTimer) { clearInterval(this.rotationTimer); this.rotationTimer = null; }
+    if (this.currentIndex === -1 || this.errorMessage) return null;
+    if (!first) this.showNextPhoto();
+    return { ms: this.config.updateInterval, more: false };
   },
 });

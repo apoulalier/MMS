@@ -34,4 +34,18 @@ describe("MMM-Carrousel", () => {
 		expect(Carrousel.next([a, b, c], a, without(b, c), true)).toBe(a);
 		expect(Carrousel.next([a, b, c], a, without(a, b, c), false)).toBeNull();
 	});
+
+	it("respecte le temps du carrousel, sans couper un élément plus long", () => {
+		const at = (seconds, step, stepSince = 0) => Carrousel.action({ now: seconds * 1000, since: 0, slot: 15000, step, stepSince: stepSince * 1000 });
+		const item = (seconds, more = false) => ({ ms: seconds * 1000, more });
+		// Module sans éléments
+		expect([at(14, null), at(15, null)]).toEqual(["stay", "leave"]);
+		// 30 s : reste 30 s
+		expect([at(15, item(30)), at(30, item(30))]).toEqual(["stay", "leave"]);
+		// 5 s : trois à la suite ; 10 s : un seul, le deuxième serait coupé
+		expect([at(5, item(5)), at(10, item(5), 5), at(15, item(5), 10)]).toEqual(["step", "step", "leave"]);
+		expect([at(10, item(10)), at(15, item(10))]).toEqual(["stay", "leave"]);
+		// Texte en plusieurs pages : jusqu'à la dernière
+		expect(at(20, item(20, true))).toBe("step");
+	});
 });
