@@ -4,8 +4,8 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 
 ## 1.24.0
 
-- **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config 2.23.0, « Fixe »
-  ou « Tourne »). Sans choix, tous tournent, comme avant.
+- **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config
+  2.23.0). Sans choix, tous tournent, comme avant.
 
 ## 1.23.1
 
