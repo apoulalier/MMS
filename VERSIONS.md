@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.24.0
+
+- **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config 2.23.0, « Fixe »
+  ou « Tourne »). Sans choix, tous tournent, comme avant.
+
 ## 1.23.1
 
 - Météo : le nom de la ville dans le titre ne vient plus de BigDataCloud (son accès gratuit interdit les positions

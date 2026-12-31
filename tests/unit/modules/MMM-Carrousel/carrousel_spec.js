@@ -10,6 +10,13 @@ describe("MMM-Carrousel", () => {
 		expect(names(Carrousel.at([mod("clock", "top_left", 5), mod("newsfeed", "top_left", 2)], "top_left"))).toBe("newsfeed,clock");
 	});
 
+	it("laisse affichés les modules fixes, reconnus par leur « order »", () => {
+		const modules = [mod("clock", "top_left", 1), mod("weather", "top_left", 2), mod("weather", "top_left", 3)];
+		expect(Carrousel.at(modules, "top_left", [1, 3])).toEqual([modules[1]]);
+		// Sans « order » dans config.js, aucun module n'est pris pour un module fixe
+		expect(Carrousel.at([mod("clock"), mod("weather")], "top_left", [1])).toHaveLength(2);
+	});
+
 	it("passe au suivant quand le temps est écoulé, en boucle", () => {
 		const [a, b, c] = ["a", "b", "c"].map((n) => mod(n));
 		const all = () => true;
