@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.24.0
+
+- **MMM-Carrousel** : des modules peuvent rester affichés pendant que les autres tournent au même endroit (Config
+  2.23.0). Sans choix, tous tournent, comme avant.
+
 ## 1.23.2
 
 - Météo : si la commune n'est pas trouvée au démarrage (réseau lent ou pas encore là), le cadre la redemande après 10 secondes,
