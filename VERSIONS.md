@@ -2,8 +2,9 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
-## 1.25.1
+## 1.26.0
 
+- Actualités : la source, l'heure et le numéro de page passent sous le texte, à droite. Le titre vient en premier.
 - Actualités placées en bas : un texte court descend au bord de l'écran, au lieu de laisser vides les lignes prévues pour un
   texte plus long. Le titre ne remonte plus sur la photo.
 
