@@ -38,7 +38,8 @@ const NewsfeedFetcher = function (url, reloadInterval, encoding, logFeedWarnings
 	const fetchNews = () => {
 		clearTimeout(reloadTimer);
 		reloadTimer = null;
-		items = [];
+		// The previous items stay available until the new ones are complete
+		const newItems = [];
 
 		const parser = new FeedMe();
 
@@ -61,7 +62,7 @@ const NewsfeedFetcher = function (url, reloadInterval, encoding, logFeedWarnings
 					]
 				});
 
-				items.push({
+				newItems.push({
 					title: title,
 					description: description,
 					paragraphs: paragraphs,
@@ -79,6 +80,7 @@ const NewsfeedFetcher = function (url, reloadInterval, encoding, logFeedWarnings
 		});
 
 		parser.on("end", () => {
+			items = newItems;
 			this.broadcastItems();
 		});
 

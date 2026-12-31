@@ -94,7 +94,7 @@
   {% elseif empty %}
   <div class="small dimmed">{{ "NEWSFEED_NO_ITEMS" | translate | safe }}</div>
   {% elseif error %}
-  <div class="small dimmed">{{ "MODULE_CONFIG_ERROR" | translate({MODULE_NAME: "Newsfeed", ERROR: error}) | safe }}</div>
+  <div class="small dimmed">{{ "MODULE_CONFIG_ERROR" | translate({MODULE_NAME: "MODULE_NEWSFEED" | translate, ERROR: error}) | safe }}</div>
 {% else %}
   <div class="small dimmed">{{ "LOADING" | translate | safe }}</div>
 {% endif %}

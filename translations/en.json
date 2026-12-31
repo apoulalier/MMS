@@ -32,6 +32,8 @@
 	"PRECIP_AMOUNT": "Precipitation amount",
 
 	"MODULE_CONFIG_CHANGED": "The configuration options for the {MODULE_NAME} module have changed.\nPlease check the documentation.",
+	"MODULE_CALENDAR": "calendar",
+	"MODULE_NEWSFEED": "Newsfeed",
 	"MODULE_CONFIG_ERROR": "Error in the {MODULE_NAME} module. {ERROR}",
 	"MODULE_ERROR_MALFORMED_URL": "Malformed url.",
 	"MODULE_ERROR_NO_CONNECTION": "No internet connection.",

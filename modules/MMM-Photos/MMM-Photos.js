@@ -229,10 +229,18 @@ Module.register("MMM-Photos", {
 
     if (this.config.order === "random") {
       if (this.photos.length === 1) return 0;
-      var next;
-      do {
-        next = Math.floor(Math.random() * this.photos.length);
-      } while (next === this.currentIndex);
+      // Sans répétition : une photo ne revient qu'une fois toutes les autres passées. Une photo ajoutée passe dans le tour en cours.
+      const current = this.photos[this.currentIndex]?.url;
+      const left = () => this.photos.flatMap((photo, i) => (this.seenPhotos.has(photo.url) || photo.url === current ? [] : [i]));
+      this.seenPhotos ??= new Set();
+      let choices = left();
+      if (choices.length === 0) {
+        this.seenPhotos.clear();
+        choices = left();
+      }
+      if (choices.length === 0) return 0;
+      const next = choices[Math.floor(Math.random() * choices.length)];
+      this.seenPhotos.add(this.photos[next].url);
       return next;
     }
 

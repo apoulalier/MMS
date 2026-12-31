@@ -32,7 +32,12 @@ describe("MMM-Rappels", () => {
 		expect(at("2026-12-28", 11)).toBeNull();
 		expect(at("2026-12-28", 12)).toEqual({ title: "Rappels de demain", items: [jaune], holiday: false });
 		expect(at("2026-12-29", 7)).toEqual({ title: "Rappels d'aujourd'hui", items: [jaune], holiday: false });
-		expect(at("2026-12-29", 18)).toEqual({ title: "Rappels de demain", items: [verre], holiday: false });
+		expect(at("2026-12-29", 18)).toEqual({
+			title: "Rappels d'aujourd'hui",
+			items: [jaune],
+			holiday: false,
+			then: { title: "Rappels de demain", items: [verre], holiday: false }
+		});
 		expect(at("2026-12-30", 18).title).toBe("Rappels d'aujourd'hui");
 		expect(at("2026-12-31", 9)).toBeNull();
 		expect(at("2026-12-31", 9, true)).toEqual({ title: "Rappels du mardi 12 janvier", items: [jaune], holiday: false });

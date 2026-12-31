@@ -12,11 +12,11 @@
         <td class="bright weather-icon">
           <span class="wi weathericon wi-{{ hour.weatherType }}"></span>
         </td>
-        <td class="align-right bright">{{ hour.temperature | roundValue | unit("temperature") }}</td>
+        <td class="align-right bright">{{ hour.temperature | unit("temperature") | decimalSymbol }}</td>
         {% if config.showUVIndex %}
           <td class="align-right bright uv-index">
-            {% if hour.uv_index!=0 %}
-              {{ hour.uv_index }}
+            {% if hour.uv_index %}
+              {{ hour.uv_index | decimalSymbol }}
               <span class="wi weathericon wi-hot"></span>
             {% endif %}
           </td>
@@ -31,7 +31,7 @@
         {% set dry = not (hour.precipitationAmount > 0) and not (hour.precipitationProbability > 0) %}
         {% if config.showPrecipitationAmount %}
           {% if (not config.hideZeroes or hour.precipitationAmount>0) %}
-            <td class="align-right bright precipitation-amount">{% if not dry %}{{ hour.precipitationAmount | unit("precip", hour.precipitationUnits) }}{% endif %}</td>
+            <td class="align-right bright precipitation-amount">{% if not dry %}{{ hour.precipitationAmount | unit("precip", hour.precipitationUnits) | decimalSymbol }}{% endif %}</td>
           {% endif %}
         {% endif %}
         {% if config.showPrecipitationProbability %}

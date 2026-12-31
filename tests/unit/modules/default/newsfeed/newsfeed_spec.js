@@ -44,6 +44,19 @@ describe("Newsfeed tags", () => {
 		expect(newsfeed.removeTags("PUB | PUB Texte", ["PUB"], "start")).toBe("Texte");
 	});
 
+	it("keeps the news of the other feeds when one fails", () => {
+		const feed = Object.create(newsfeed);
+		let draws = 0;
+		Object.assign(feed, { config: { feeds: [] }, newsItems: [], activeItem: 0, translate: (key) => key, scheduleUpdateInterval: () => draws++ });
+		feed.socketNotificationReceived("NEWSFEED_ERROR", { error_type: "X" });
+		expect([feed.getTemplateData().error, draws]).toEqual(["X", 1]);
+		global.moment = () => ({ fromNow: () => "" });
+		feed.newsItems = [{ hash: "a", title: "A", url: "u" }];
+		feed.getUrlPrefix = () => "";
+		feed.socketNotificationReceived("NEWSFEED_ERROR", { error_type: "X" });
+		expect([feed.getTemplateData().title, draws]).toEqual(["A", 1]);
+	});
+
 	it("leaves the text as it is without a tag to remove", () => {
 		expect(newsfeed.removeTags("Texte | ", tags, "end")).toBe("Texte | ");
 		expect(newsfeed.removeTags("Texte", ["", "Autre"], "end")).toBe("Texte");

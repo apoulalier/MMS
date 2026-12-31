@@ -3,7 +3,7 @@
   {% set currentStep = 0 %}
   <table class="{{ config.tableClass }}">
     {% if config.ignoreToday %}
-      {% set forecast = forecast.splice(1) %}
+      {% set forecast = forecast.slice(1) %}
     {% endif %}
     {% set forecast = forecast.slice(0, numSteps) %}
     {% for f in forecast %}
@@ -21,20 +21,22 @@
         <td class="bright weather-icon">
           <span class="wi weathericon wi-{{ f.weatherType }}"></span>
         </td>
-        <td class="align-right bright max-temp">{{ f.maxTemperature | roundValue | unit("temperature") | decimalSymbol }}</td>
-        <td class="align-right min-temp">{{ f.minTemperature | roundValue | unit("temperature") | decimalSymbol }}</td>
+        <td class="align-right bright max-temp">{{ f.maxTemperature | unit("temperature") | decimalSymbol }}</td>
+        <td class="align-right min-temp">{{ f.minTemperature | unit("temperature") | decimalSymbol }}</td>
         {# Symira : ni « 0 mm » ni « 0 % » quand il ne pleut pas (cellules gardées vides pour l'alignement), comme hourly.njk. #}
         {% set dry = not (f.precipitationAmount > 0) and not (f.precipitationProbability > 0) %}
         {% if config.showPrecipitationAmount %}
-          <td class="align-right bright precipitation-amount">{% if not dry %}{{ f.precipitationAmount | unit("precip", f.precipitationUnits) }}{% endif %}</td>
+          <td class="align-right bright precipitation-amount">{% if not dry %}{{ f.precipitationAmount | unit("precip", f.precipitationUnits) | decimalSymbol }}{% endif %}</td>
         {% endif %}
         {% if config.showPrecipitationProbability %}
           <td class="align-right bright precipitation-prob">{% if not dry %}{{ f.precipitationProbability | unit('precip', '%') }}{% endif %}</td>
         {% endif %}
         {% if config.showUVIndex %}
           <td class="align-right dimmed uv-index">
-            {{ f.uv_index }}
-            <span class="wi dimmed weathericon wi-hot"></span>
+            {% if f.uv_index %}
+              {{ f.uv_index | decimalSymbol }}
+              <span class="wi dimmed weathericon wi-hot"></span>
+            {% endif %}
           </td>
         {% endif %}
       </tr>

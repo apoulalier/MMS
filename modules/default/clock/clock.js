@@ -38,6 +38,25 @@ Module.register("clock", {
 	getStyles () {
 		return ["clock_styles.css", "font-awesome.css"];
 	},
+
+	/**
+	 * Rise and set of the moon around a moment: the current pass if it is up, the next one otherwise. A pass often starts the
+	 * day before, or ends the day after.
+	 * @param {object} now The moment.
+	 * @returns {{rise: Date|undefined, set: Date|undefined, visible: boolean}} The pass; no time if the moon does not rise or set.
+	 */
+	moonPass (now) {
+		const { lat, lon } = this.config;
+		// Same height as in SunCalc.getMoonTimes
+		const visible = SunCalc.getMoonPosition(now.toDate(), lat, lon).altitude > 0.133 * Math.PI / 180;
+		const days = [-1, 0, 1, 2].map((n) => SunCalc.getMoonTimes(now.clone().add(n, "day").toDate(), lat, lon));
+		const rises = days.map((day) => day.rise).filter(Boolean);
+		const sets = days.map((day) => day.set).filter(Boolean);
+		const rise = visible ? rises.findLast((time) => time <= now) : rises.find((time) => time > now);
+		const set = sets.find((time) => time > (visible ? now : rise));
+		return { rise, set, visible };
+	},
+
 	// Define start sequence.
 	start () {
 		Log.info(`Starting module: ${this.name}`);
@@ -201,20 +220,11 @@ Module.register("clock", {
 		 */
 		if (this.config.showMoonTimes) {
 			const moonIllumination = SunCalc.getMoonIllumination(now.toDate());
-			const moonTimes = SunCalc.getMoonTimes(now, this.config.lat, this.config.lon);
-			const moonRise = moonTimes.rise;
-			let moonSet;
-			if (moment(moonTimes.set).isAfter(moonTimes.rise)) {
-				moonSet = moonTimes.set;
-			} else {
-				const nextMoonTimes = SunCalc.getMoonTimes(now.clone().add(1, "day"), this.config.lat, this.config.lon);
-				moonSet = nextMoonTimes.set;
-			}
-			const isVisible = now.isBetween(moonRise, moonSet) || moonTimes.alwaysUp === true;
+			const { rise: moonRise, set: moonSet, visible: isVisible } = this.moonPass(now);
 			const showFraction = ["both", "percent"].includes(this.config.showMoonTimes);
 			const showUnicode = ["both", "phase"].includes(this.config.showMoonTimes);
 			const illuminatedFractionString = `${Math.round(moonIllumination.fraction * 100)}%`;
-			const image = showUnicode ? [..."🌑🌒🌓🌔🌕🌖🌗🌘"][Math.floor(moonIllumination.phase * 8)] : "<i class=\"fas fa-moon\" aria-hidden=\"true\"></i>";
+			const image = showUnicode ? [..."🌑🌒🌓🌔🌕🌖🌗🌘"][Math.round(moonIllumination.phase * 8) % 8] : "<i class=\"fas fa-moon\" aria-hidden=\"true\"></i>";
 
 			moonWrapper.innerHTML
 				= `<span class="${isVisible ? "bright" : ""}">${image} ${showFraction ? illuminatedFractionString : ""}</span>`
