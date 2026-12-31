@@ -9,10 +9,16 @@ const Carrousel = {
   // Jamais cachés : une alerte météo ou un message du service doit rester visible
   ALWAYS: ["MMM-Vigilance", "MMM-ConfigSplash", "helloworld"],
 
-  /** Modules d'un endroit, dans l'ordre où l'écran les empile (« order », puis ordre de config.js). */
-  at (modules, position) {
+  /**
+   * Modules qui tournent à un endroit, dans l'ordre où l'écran les empile (« order », puis ordre de config.js).
+   * @param {object[]} modules tous les modules
+   * @param {string} position endroit
+   * @param {number[]} fixed « order » des modules qui restent affichés (plusieurs modules peuvent avoir le même nom)
+   * @returns {object[]} modules qui tournent
+   */
+  at (modules, position, fixed = []) {
     return modules
-      .filter((m) => m.data.position === position && !this.ALWAYS.includes(m.name))
+      .filter((m) => m.data.position === position && !this.ALWAYS.includes(m.name) && !fixed.includes(m.data.order))
       .map((module, i) => ({ module, i, order: Number.isInteger(module.data.order) ? module.data.order : 0 }))
       .sort((a, b) => a.order - b.order || a.i - b.i)
       .map(({ module }) => module);
@@ -42,6 +48,7 @@ if (typeof Module !== "undefined") {
   Module.register("MMM-Carrousel", {
     defaults: {
       positions: [], // ex. ["top_left", "bottom_right"]
+      fixed: [], // « order » des modules qui restent affichés, ex. [1]
       seconds: 15 // durée de chaque module
     },
 
@@ -52,7 +59,7 @@ if (typeof Module !== "undefined") {
     notificationReceived (notification) {
       if (notification !== "DOM_OBJECTS_CREATED" || this.zones.length) return;
       this.zones = this.config.positions
-        .map((position) => ({ modules: Carrousel.at(MM.getModules(), position), current: null, since: 0, busy: false }))
+        .map((position) => ({ modules: Carrousel.at(MM.getModules(), position, this.config.fixed), current: null, since: 0, busy: false }))
         .filter((zone) => zone.modules.length > 1);
       if (!this.zones.length) return;
       for (const zone of this.zones) for (const m of zone.modules) m.hide(0, () => {}, { lockString: this.identifier });
