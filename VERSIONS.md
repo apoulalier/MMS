@@ -2,6 +2,13 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.27.0
+
+- **Photos « Au milieu »** : la photo prend la place libre entre les autres modules, au lieu de passer sous les actualités. Elle
+  change de taille avec la photo suivante, ou rétrécit en douceur si un module a besoin de place. Le fondu et le flou restent.
+- **Actualités** : le texte prend sa vraie hauteur ; le nombre de lignes choisi devient un maximum, au-delà il passe en pages.
+- Actualités : source et heure plus lisibles, sur la dernière ligne du texte quand il y a la place.
+
 ## 1.26.0
 
 - Actualités : la source, l'heure et le numéro de page passent sous le texte, à droite. Le titre vient en premier.

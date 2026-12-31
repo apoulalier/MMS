@@ -53,6 +53,10 @@ Module.register("MMM-Photos", {
     this.sendSocketNotification("SET_CONFIG", this.config);
   },
 
+  getScripts: function () {
+    return [this.file("place.js")];
+  },
+
   getStyles: function () {
     return ["MMM-Photos.css"];
   },
@@ -102,6 +106,77 @@ Module.register("MMM-Photos", {
     wrapper.appendChild(info);
 
     return wrapper;
+  },
+
+  notificationReceived: function (notification) {
+    if (notification === "DOM_OBJECTS_CREATED") this.watchPlace();
+  },
+
+  // « Au milieu » : la photo prend la place laissée par les autres modules. Ailleurs, ou avec une taille imposée : taille du CSS.
+  watchPlace: function () {
+    if (this.data.position !== "middle_center" || this.config.showWidth || this.config.showHeight) return;
+    const own = document.getElementById(this.identifier).closest(".region");
+    const observer = new ResizeObserver(() => this.placeChanged());
+    document.querySelectorAll(".region:not(.fullscreen)").forEach((region) => { if (region !== own) observer.observe(region); });
+  },
+
+  readPlace: function () {
+    const own = document.getElementById(this.identifier).closest(".region");
+    // Un autre module visible au milieu : ils se partagent l'endroit, la photo garde sa taille habituelle
+    if ([...own.querySelectorAll(".module:not(.hidden)")].some((m) => m.id !== this.identifier && m.offsetHeight > 0)) return null;
+    const blocks = [];
+    for (const m of document.querySelectorAll(".region:not(.fullscreen) .module:not(.hidden)")) {
+      const region = m.closest(".region");
+      const rect = m.getBoundingClientRect();
+      if (region === own || !rect.height || !m.querySelector(".module-content")?.textContent.trim()) continue;
+      const side = ["left", "right", "top", "bottom"].find((name) => region.classList.contains(name)) || (region.classList.contains("upper") ? "top" : "bottom");
+      blocks.push({ side, rect });
+    }
+    const style = getComputedStyle(document.documentElement);
+    const px = (name) => parseFloat(style.getPropertyValue(name)) || 0;
+    return photosPlace.margins(this.screenSize(), blocks, px("--gap-body-top"), px("--gap-modules"));
+  },
+
+  screenSize: function () {
+    return { width: window.innerWidth, height: window.innerHeight };
+  },
+
+  // La photo rétrécit tout de suite si un module a besoin de place. Elle ne grandit qu'à la photo suivante, voir fitPlace.
+  placeChanged: function () {
+    const now = this.readPlace();
+    if (!now) this.margins = this.seen = null;
+    else {
+      this.seen = photosPlace.widest(this.seen, now);
+      if (this.margins) this.margins = photosPlace.widest(this.margins, now);
+    }
+    this.applyPlace();
+  },
+
+  // Nouvelle photo : la place libre pendant toute la photo d'avant, pour ne pas changer de taille à chaque actualité
+  fitPlace: function () {
+    if (!this.seen) return;
+    this.margins = this.seen;
+    this.seen = this.readPlace();
+    this.applyPlace();
+  },
+
+  applyPlace: function () {
+    const wrapper = this.layers[0]?.parentElement;
+    if (!wrapper) return;
+    wrapper.classList.toggle("mmm-ncp-fitted", Boolean(this.margins));
+    if (!this.margins) {
+      wrapper.style.cssText = "";
+      return;
+    }
+    const { x, y, width, height } = photosPlace.box(this.screenSize(), this.margins);
+    // La région est centrée sur l'écran, avec la marge sous le module : seul l'écart avec ce centre compte
+    const margin = parseFloat(getComputedStyle(document.getElementById(this.identifier)).marginBottom) || 0;
+    Object.assign(wrapper.style, {
+      width: `${width}px`,
+      height: `${height}px`,
+      left: `${x - window.innerWidth / 2}px`,
+      top: `${y - window.innerHeight / 2 + margin / 2}px`
+    });
   },
 
   socketNotificationReceived: function (notification, payload) {
@@ -180,6 +255,7 @@ Module.register("MMM-Photos", {
     var img = new Image();
     this._preloadImg = img;
     img.onload = function () {
+      self.fitPlace();
       // Use stored layer references instead of querySelectorAll
       self.layers[nextLayer].style.backgroundImage = "url('" + photo.url + "')";
       //self.layers[nextLayer].style.backgroundSize = self.config.backgroundSize;
