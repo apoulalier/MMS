@@ -187,7 +187,7 @@ Module.register("MMM-ConfigSplash", {
 		if (!el) {
 			el = document.createElement("div");
 			el.id = "mm-splash";
-			el.innerHTML = "<div class=\"mm-splash-title\"></div><div class=\"mm-splash-sub\"></div><div class=\"mm-splash-dots\"><span></span><span></span><span></span></div>";
+			el.innerHTML = "<div class=\"mm-splash-title\"></div><div class=\"mm-splash-sub\"></div><div class=\"mm-splash-rond\"></div>";
 			document.body.appendChild(el);
 		}
 		if (!el.querySelector(".mm-splash-qr")) {
@@ -209,7 +209,7 @@ Module.register("MMM-ConfigSplash", {
 		return el;
 	},
 
-	// Remet l'écran dans sa forme simple (titre, sous-titre, points).
+	// Remet l'écran dans sa forme simple (titre, sous-titre).
 	resetEtape (el) {
 		el.classList.remove("mm-splash-reseau", "mm-splash-maj", "mm-splash-demarrage");
 		const logo = el.querySelector(".mm-splash-logo");
@@ -226,7 +226,7 @@ Module.register("MMM-ConfigSplash", {
 		return "";
 	},
 
-	// maj : écran « Mise à jour de la configuration » (avec les points animés).
+	// maj : écran « Mise à jour de la configuration » (avec le rond de chargement).
 	showSplash (title, sub, maj) {
 		const el = this.splash();
 		this.resetEtape(el);
