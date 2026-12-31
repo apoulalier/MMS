@@ -35,10 +35,10 @@
           {% endif %}
         </span>
       {% endif %}
-      {% if config.showUVIndex %}
+      {% if config.showUVIndex and current.uv_index %}
         <td class="align-right bright uv-index">
           <div class="wi dimmed wi-hot"></div>
-          {{ current.uv_index }}
+          {{ current.uv_index | decimalSymbol }}
         </td>
       {% endif %}
     </div>
@@ -49,7 +49,7 @@
       <span style="display: inline-block">
         {% if config.showIndoorTemperature and indoor.temperature %}
           <sup class="small" style="position: relative; display: block; text-align: left;">
-            <span> {{ indoor.temperature | roundValue | unit("temperature") | decimalSymbol }} </span>
+            <span> {{ indoor.temperature | unit("temperature") | decimalSymbol }} </span>
           </sup>
         {% endif %}
         {% if config.showIndoorHumidity and indoor.humidity %}
@@ -62,7 +62,7 @@
     {% if current.weatherType %}
       <span class="light wi weathericon wi-{{ current.weatherType }}"></span>
     {% endif %}
-    <span class="light bright">{{ current.temperature | roundValue | unit("temperature") | decimalSymbol }}</span>
+    <span class="light bright">{{ current.temperature | unit("temperature") | decimalSymbol }}</span>
     {% if config.showHumidity === "temp" %}
       <span class="medium bright">{{ humidity() }}</span>
     {% endif %}
@@ -74,12 +74,12 @@
           {% if config.showHumidity === "feelslike" %}
             {{ humidity() }}
           {% endif %}
-          {{ "FEELS" | translate({DEGREE: current.feelsLike() | roundValue | unit("temperature") | decimalSymbol }) }}
+          {{ "FEELS" | translate({DEGREE: current.feelsLike() | unit("temperature") | decimalSymbol }) }}
         </span>
         <br />
       {% endif %}
       {% if config.showPrecipitationAmount and current.precipitationAmount %}
-        <span class="dimmed"> <span class="precipitationLeadText">{{ "PRECIP_AMOUNT" | translate }}</span> {{ current.precipitationAmount | unit("precip", current.precipitationUnits) }} </span>
+        <span class="dimmed"> <span class="precipitationLeadText">{{ "PRECIP_AMOUNT" | translate }}</span> {{ current.precipitationAmount | unit("precip", current.precipitationUnits) | decimalSymbol }} </span>
         <br />
       {% endif %}
       {% if config.showPrecipitationProbability and current.precipitationProbability %}
