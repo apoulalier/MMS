@@ -14,6 +14,16 @@ iframe.newsfeed-fullarticle {
   top: -90px;
 }
 
+/* Same height for every item and page: the modules below do not move */
+.newsfeed-paged {
+  min-height: calc(var(--lines) * 1lh);
+}
+
+/* At the bottom of the screen there is nothing below: a short text goes down to the edge, away from the photo */
+.region.bottom .newsfeed-one-page {
+  min-height: 0;
+}
+
 .newsfeed-list {
   list-style: none;
 }

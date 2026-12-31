@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.25.1
+
+- Actualités placées en bas : un texte court descend au bord de l'écran, au lieu de laisser vides les lignes prévues pour un
+  texte plus long. Le titre ne remonte plus sur la photo.
+
 ## 1.25.0
 
 - **MMM-Carrousel** : les actualités, les photos et le rugby ne défilent plus pendant qu'ils sont cachés. Chaque passage montre
