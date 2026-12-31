@@ -2,6 +2,11 @@
 
 Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCHES.md`.
 
+## 1.28.3
+
+- Sécurité : `ws` passe en 8.23.4 (failles de blocage du serveur du cadre), `pm2` est retiré avec ses dépendances (faille de `js-yaml`).
+  Les cadres ne s'en servaient pas, systemd les lance.
+
 ## 1.28.2
 
 - **Météo, prévisions** : la probabilité de pluie est la plus forte de la journée, au lieu de la part d'heures pluvieuses.
