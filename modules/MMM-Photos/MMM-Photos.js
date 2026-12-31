@@ -112,33 +112,43 @@ Module.register("MMM-Photos", {
     if (notification === "DOM_OBJECTS_CREATED") this.watchPlace();
   },
 
-  // « Au milieu » : la photo prend la place laissée par les autres modules. Ailleurs, ou avec une taille imposée : taille du CSS.
+  // La photo s'adapte aux autres modules, voir place.js. Avec une taille imposée : taille du CSS.
   watchPlace: function () {
-    if (this.data.position !== "middle_center" || this.config.showWidth || this.config.showHeight) return;
-    const own = document.getElementById(this.identifier).closest(".region");
+    if (this.config.showWidth || this.config.showHeight || !this.data.position || this.data.position.startsWith("fullscreen")) return;
+    const own = document.getElementById(this.identifier);
     const observer = new ResizeObserver(() => this.placeChanged());
-    document.querySelectorAll(".region:not(.fullscreen)").forEach((region) => { if (region !== own) observer.observe(region); });
+    document.querySelectorAll(".region:not(.fullscreen) > .container").forEach((other) => { if (!other.contains(own)) observer.observe(other); });
+    for (const m of own.parentElement.children) if (m !== own) observer.observe(m);
   },
 
   readPlace: function () {
     const own = document.getElementById(this.identifier).closest(".region");
-    // Un autre module visible au milieu : ils se partagent l'endroit, la photo garde sa taille habituelle
-    if ([...own.querySelectorAll(".module:not(.hidden)")].some((m) => m.id !== this.identifier && m.offsetHeight > 0)) return null;
+    const { position } = this.data;
+    const px = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    const gap = px("--gap-modules");
     const blocks = [];
-    for (const m of document.querySelectorAll(".region:not(.fullscreen) .module:not(.hidden)")) {
-      const region = m.closest(".region");
-      const rect = m.getBoundingClientRect();
-      if (region === own || !rect.height || !m.querySelector(".module-content")?.textContent.trim()) continue;
-      const side = ["left", "right", "top", "bottom"].find((name) => region.classList.contains(name)) || (region.classList.contains("upper") ? "top" : "bottom");
-      blocks.push({ side, rect });
+    let siblings = 0;
+    for (const m of MM.getModules()) {
+      const element = document.getElementById(m.identifier);
+      if (m === this || !element || element.classList.contains("hidden") || !m.data.position || m.data.position.startsWith("fullscreen")) continue;
+      const content = element.querySelector(".module-content");
+      if (!content?.textContent.trim() && !content?.querySelector("img, svg, canvas, video")) continue;
+      const rect = element.getBoundingClientRect();
+      if (element.closest(".region") === own) siblings += rect.height + gap;
+      else blocks.push({ position: m.data.position, rect });
     }
-    const style = getComputedStyle(document.documentElement);
-    const px = (name) => parseFloat(style.getPropertyValue(name)) || 0;
-    return photosPlace.margins(this.screenSize(), blocks, px("--gap-body-top"), px("--gap-modules"));
+    // Ces endroits sont centrés sur une ligne : un module de plus au même endroit bougerait avec la photo, elle garde sa taille
+    if (siblings && ["upper_third", "middle_center", "lower_third"].includes(position)) return null;
+    return photosPlace.margins({ screen: this.screenSize(), position, blocks, siblings, edge: px("--gap-body-top"), gap, base: this.baseSize() });
   },
 
   screenSize: function () {
     return { width: window.innerWidth, height: window.innerHeight };
+  },
+
+  // Taille habituelle, comme dans MMM-Photos.css
+  baseSize: function () {
+    return { width: window.innerWidth * 0.5, height: window.innerHeight * 0.75 };
   },
 
   // La photo rétrécit tout de suite si un module a besoin de place. Elle ne grandit qu'à la photo suivante, voir fitPlace.
@@ -168,15 +178,15 @@ Module.register("MMM-Photos", {
       wrapper.style.cssText = "";
       return;
     }
-    const { x, y, width, height } = photosPlace.box(this.screenSize(), this.margins);
-    // La région est centrée sur l'écran, avec la marge sous le module : seul l'écart avec ce centre compte
-    const margin = parseFloat(getComputedStyle(document.getElementById(this.identifier)).marginBottom) || 0;
-    Object.assign(wrapper.style, {
-      width: `${width}px`,
-      height: `${height}px`,
-      left: `${x - window.innerWidth / 2}px`,
-      top: `${y - window.innerHeight / 2 + margin / 2}px`
-    });
+    const { x, y, width, height } = photosPlace.box(this.screenSize(), this.data.position, this.margins, this.baseSize());
+    Object.assign(wrapper.style, { width: `${width}px`, height: `${height}px`, left: "", top: "" });
+    if (x === undefined) return;
+    wrapper.style.left = `${x - window.innerWidth / 2}px`;
+    // En haut ou en bas au centre, la photo est déjà collée à sa place. Ailleurs, la région est centrée sur une ligne : le milieu
+    // du module ne dépend pas de la taille de la photo, seul l'écart avec lui compte.
+    if (["top_center", "bottom_center"].includes(this.data.position)) return;
+    const line = document.getElementById(this.identifier).getBoundingClientRect();
+    wrapper.style.top = `${y - (line.top + line.bottom) / 2}px`;
   },
 
   socketNotificationReceived: function (notification, payload) {

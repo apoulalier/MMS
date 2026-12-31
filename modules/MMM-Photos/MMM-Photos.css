@@ -23,7 +23,7 @@ body {
   margin-right: auto;
 }
 
-/* « Au milieu » : taille et place données par le module, selon la place libre */
+/* Taille et place données par le module, selon les autres modules (place.js) */
 .mmm-ncp-wrapper.mmm-ncp-fitted {
   transition: width 1s ease-in-out, height 1s ease-in-out, left 1s ease-in-out, top 1s ease-in-out;
 }
