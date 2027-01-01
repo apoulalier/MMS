@@ -246,7 +246,8 @@ async function getCity (req, res) {
 	const point = `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 	if (!cities.has(point)) {
 		try {
-			const response = await fetch(`https://geo.api.gouv.fr/communes?${point}&fields=nom&format=json`, { signal: AbortSignal.timeout(5000) });
+			// 15 s : au démarrage, le cadre est très occupé, 5 s ne suffisaient pas toujours
+			const response = await fetch(`https://geo.api.gouv.fr/communes?${point}&fields=nom&format=json`, { signal: AbortSignal.timeout(15 * 1000) });
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			const [commune] = await response.json();
 			cities.set(point, commune?.nom ?? placeOf(lat, lon)?.city ?? null);
