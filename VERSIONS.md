@@ -12,7 +12,7 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 - Météo d'un autre lieu : elle suit l'heure de ce lieu. Vent en miles par heure juste. Un indice UV de 0 n'est plus affiché.
 - Météo : températures arrondies, avec un point ou avec une virgule, au choix dans Config, de la même façon dans toutes les
   météos. Les °F sont calculés avant l'arrondi, et « -0.0° » devient « 0.0° ».
-- **Heure** : la ville choisie dans Config règle tout le cadre (agenda, rappels, extinction, mises à jour), système en version 2.
+- **Heure** : la ville choisie dans Config règle tout le cadre (agenda, rappels, extinction, mises à jour), système en version 4 (2 et 3 ont servi aux essais du cadre 1).
 - **Rappels** : l'après-midi, ceux du jour restent affichés au-dessus de ceux du lendemain.
 - **Photos** au hasard : une photo ne revient qu'une fois toutes les autres passées.
 - **Tâches** : les plus urgentes de la liste (100 premières tâches lues), au lieu des plus urgentes parmi les 10 premières.
