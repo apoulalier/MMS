@@ -111,7 +111,8 @@ NodeHelper.checkFetchStatus = function (response) {
  */
 NodeHelper.checkFetchError = function (error) {
 	let error_type = "MODULE_ERROR_UNSPECIFIED";
-	if (error.code === "EAI_AGAIN") {
+	// fetch() puts the network error in « cause »
+	if (["EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH"].includes(error.cause?.code ?? error.code)) {
 		error_type = "MODULE_ERROR_NO_CONNECTION";
 	} else {
 		const message = typeof error.message === "string" ? error.message.toLowerCase() : "";

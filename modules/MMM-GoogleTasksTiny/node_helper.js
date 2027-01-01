@@ -244,8 +244,9 @@ module.exports = NodeHelper.create({
         }
         return catalogs.get(ref);
       };
-      // Tâches lues par liste : au moins le maximum affiché (par liste), au plus 100 (une page Google)
-      const perList = Math.min(100, Math.max(10, parseInt(this.config.maxNumberOfTasksDisplayed, 10) || 0));
+      // Toute une page Google : l'affichage trie par échéance puis garde le maximum choisi. En lire moins cacherait une
+      // tâche urgente placée plus bas dans la liste.
+      const perList = 100;
 
       // Une entrée par liste (clé : rang dans Config) : { title, tasks } ou { unavailable: true }
       const infos = {};

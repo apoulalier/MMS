@@ -216,7 +216,7 @@ Module.register("weather", {
 	roundValue (temperature) {
 		const decimals = this.config.roundTemp ? 0 : 1;
 		const roundValue = parseFloat(temperature).toFixed(decimals);
-		return roundValue === "-0" ? 0 : roundValue;
+		return Number(roundValue) === 0 ? roundValue.replace("-", "") : roundValue;
 	},
 
 	addFilters () {

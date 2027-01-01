@@ -85,6 +85,7 @@ const WeatherUtils = {
 				return (windInMS * 3600) / 1000;
 			case "knots":
 				return windInMS * 1.943844;
+			case "mph":
 			case "imperial":
 				return windInMS * 2.2369362920544;
 			case "metric":

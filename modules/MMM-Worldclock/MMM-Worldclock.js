@@ -64,7 +64,6 @@ Module.register("MMM-Worldclock", {
   },
 
   start () {
-    this.loadCSS()
     const self = this
     setInterval(() => {
       self.updateDom()
@@ -143,8 +142,9 @@ Module.register("MMM-Worldclock", {
       const flagWrapper = document.createElement("div")
       flagWrapper.className = "flag"
       const flagIconWrapper = document.createElement("span")
-      flagIconWrapper.className = "flag-icon flag-icon-squared"
-      flagIconWrapper.className += ` flag-icon-${c.flag}`
+      flagIconWrapper.className = "flag-icon"
+      // Drapeaux du paquet flag-icons, servis par le cadre : affichés aussi sans Internet
+      flagIconWrapper.style.backgroundImage = `url("/node_modules/flag-icons/flags/1x1/${encodeURIComponent(c.flag)}.svg")`
       flagWrapper.appendChild(flagIconWrapper)
       mainWrapper.appendChild(flagWrapper)
     }
@@ -174,26 +174,5 @@ Module.register("MMM-Worldclock", {
       wrapper.appendChild(this.clockFormat(this.config.clocks[c], c))
     }
     return wrapper
-  },
-
-  loadCSS () {
-    const css = [
-      {
-        id: "flag-icon-CSS",
-        href: "https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/2.8.0/css/flag-icon.min.css"
-      }
-    ]
-    css.forEach((c) => {
-      if (!document.getElementById(c.id)) {
-        const head = document.getElementsByTagName("head")[0]
-        const link = document.createElement("link")
-        link.id = c.id
-        link.rel = "stylesheet"
-        link.type = "text/css"
-        link.href = c.href
-        link.media = "all"
-        head.appendChild(link)
-      }
-    })
   }
 })

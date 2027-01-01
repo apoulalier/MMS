@@ -30,7 +30,7 @@ Module.register("calendar", {
 		fullDayEventDateFormat: "MMM Do",
 		showEnd: false,
 		showEndsOnlyWithDuration: false,
-		getRelative: 6,
+		getRelative: 0, // Symira: always the exact time, « dans une heure » was shown from 45 to 89 minutes before
 		hidePrivate: false,
 		hideOngoing: false,
 		hideTime: false,
@@ -109,6 +109,7 @@ Module.register("calendar", {
 
 		// clear data holder before start
 		this.calendarData = {};
+		this.failedCalendars = new Set();
 
 		// indicate no data available yet
 		this.loaded = false;
@@ -192,7 +193,8 @@ Module.register("calendar", {
 				// save the event list
 				this.calendarData[payload.url].events = payload.events;
 
-				this.error = null;
+				this.failedCalendars.delete(payload.url);
+				if (this.failedCalendars.size === 0) this.error = null;
 				this.loaded = true;
 
 				if (this.config.broadcastEvents) {
@@ -219,8 +221,9 @@ Module.register("calendar", {
 				}
 			}
 		} else if (notification === "CALENDAR_ERROR") {
+			this.failedCalendars.add(payload.url);
 			let error_message = this.translate(payload.error_type);
-			this.error = this.translate("MODULE_CONFIG_ERROR", { MODULE_NAME: this.name, ERROR: error_message });
+			this.error = this.translate("MODULE_CONFIG_ERROR", { MODULE_NAME: this.translate("MODULE_CALENDAR"), ERROR: error_message });
 			this.loaded = true;
 		}
 
@@ -233,7 +236,8 @@ Module.register("calendar", {
 		const wrapper = document.createElement("table");
 		wrapper.className = this.config.tableClass;
 
-		if (this.error) {
+		// One calendar down does not hide the events of the others, nor its own already received ones.
+		if (this.error && events.length === 0) {
 			wrapper.innerHTML = this.error;
 			wrapper.className = `${this.config.tableClass} dimmed`;
 			return wrapper;

@@ -100,7 +100,8 @@ Module.register("newsfeed", {
 			this.error = null;
 		} else if (notification === "NEWSFEED_ERROR") {
 			this.error = this.translate(payload.error_type);
-			this.scheduleUpdateInterval();
+			// One feed down does not hide the news of the others: the display goes on as it is
+			if (this.newsItems.length === 0) this.scheduleUpdateInterval();
 		}
 	},
 
@@ -162,7 +163,7 @@ Module.register("newsfeed", {
 				url: this.getActiveItemURL()
 			};
 		}
-		if (this.error) {
+		if (this.error && this.newsItems.length === 0) {
 			this.activeItemHash = undefined;
 			return {
 				error: this.error
