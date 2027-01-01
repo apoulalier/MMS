@@ -16,6 +16,9 @@ const defaultModules = require(`${global.root_path}/modules/default/defaultmodul
 // used to control fetch timeout for node_helpers
 const { setGlobalDispatcher, Agent } = require("undici");
 const { getEnvVarsAsObj, getConfigFilePath } = require("#server_functions");
+// When a site has several addresses, Node gives up on each one after 250 ms. At start-up the Raspberry Pi is often busy for longer
+// than that: the connection was made but not seen in time, and the request failed (« fetch failed », internalConnectMultipleTimeout).
+require("node:net").setDefaultAutoSelectFamilyAttemptTimeout(5000);
 // common timeout value, provide environment override in case
 const fetch_timeout = process.env.mmFetchTimeout !== undefined ? process.env.mmFetchTimeout : 30000;
 
