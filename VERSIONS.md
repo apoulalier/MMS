@@ -10,6 +10,9 @@ Une ligne par version publiée sur `main` (tag `vX.Y.Z`). Règles : voir `BRANCH
 - **Actualités** : une source en panne ne cache plus les autres, et ses articles déjà reçus restent.
 - **Météo** : « Commencer les prévisions à demain » ne vide plus le tableau quand il est redessiné.
 - Météo d'un autre lieu : elle suit l'heure de ce lieu. Vent en miles par heure juste. Un indice UV de 0 n'est plus affiché.
+- **Démarrage** : les demandes (actualités, agenda, météo, photos) n'échouent plus quand le cadre est occupé plus d'un quart de
+  seconde. Node.js abandonnait alors des connexions qui fonctionnaient.
+- Météo : la ville du titre a 15 secondes pour arriver, au lieu de 5, car le cadre est très occupé au démarrage.
 - Météo : températures arrondies, avec un point ou avec une virgule, au choix dans Config, de la même façon dans toutes les
   météos. Les °F sont calculés avant l'arrondi, et « -0.0° » devient « 0.0° ».
 - **Heure** : la ville choisie dans Config règle tout le cadre (agenda, rappels, extinction, mises à jour), système en version 4 (2 et 3 ont servi aux essais du cadre 1).
